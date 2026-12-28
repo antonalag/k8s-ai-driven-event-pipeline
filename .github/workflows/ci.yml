@@ -35,6 +35,8 @@ jobs:
               - 'specs/**'
             mcp:
               - 'services/mcp-server/**'
+              - '.github/workflows/ci.yml'
+              - '.github/workflows/release.yml'
 
   backend-pipeline:
     needs: changes
