@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **E2E Validation:** Playwright suite (`ui/e2e`: dashboard, navigation, error states, remediation) executed through `make test-e2e` against `deployments/docker-compose.e2e.yaml`, with a `mock-ai-server` and `scripts/seed-kafka-events.sh` for deterministic event seeding.
 - **CI:** `e2e-pipeline` job (push events only) running the Playwright suite.
-- **Resilience:** Kafka consumer error handler (`KafkaErrorHandlerConfig`) with exponential retry and dead letter publishing recoverer.
+- **Resilience:** Kafka consumer error handler (`KafkaErrorHandlerConfig`) configured with exponential retry and a dead letter publishing recoverer. Operational DLQ behavior (failed messages actually reaching a dead letter topic) is not yet verified.
 - **Frontend:** React `ErrorBoundary` wrapping the analysis list and the audit log view.
 ### Changed
 - Domain services are instantiated through explicit bean configuration (`DomainServiceBeansConfig`) instead of stereotype annotations; Jackson annotations were moved out of the domain model into a mixin.

@@ -361,7 +361,7 @@ k8s-ai-driven-event-pipeline/
 │   ├── remediation-smoke-test.sh  # Remediation API contract validation
 │   └── mcp-smoke-test.sh     # MCP Server JSON-RPC verification
 ├── docs/
-│   ├── system.spec.md        # System constitution & roadmap
+│   ├── system.spec.md        # System constitution & implemented phase/milestone status
 │   ├── golden-path.md        # Demo scenario technical script
 │   ├── e2e-test-plan.md      # Manual QA checklist (45 checks)
 │   └── chaos-checks.md       # Resilience certification report
