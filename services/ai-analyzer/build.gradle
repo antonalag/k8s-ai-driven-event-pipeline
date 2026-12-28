@@ -5,7 +5,7 @@ plugins {
 }
 
 group   = 'com.platform'
-version = '0.1.0-beta.1'
+version = '0.1.0-beta.2'
 
 java {
     toolchain {

@@ -78,7 +78,7 @@ The server implements the [Model Context Protocol](https://modelcontextprotocol.
 | Tool | Parameters | Purpose | Bounds |
 |------|-----------|---------|--------|
 | `restart_deployment` | `deploymentName`, `namespace`, `correlationId` | Rolling restart via annotation patch | — |
-| `scale_deployment` | `deploymentName`, `namespace`, `replicas`, `correlationId` | Scale replica count | `replicas: 1–10` |
+| `scale_deployment` | `deploymentName`, `namespace`, `replicas`, `correlationId` | Scale replica count | `replicas: 0–10` |
 | `fix_container_image` | `deploymentName`, `namespace`, `containerName`, `correctImage`, `correlationId` | Patch container image spec | — |
 
 All write tools enforce:

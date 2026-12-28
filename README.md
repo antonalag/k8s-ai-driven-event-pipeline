@@ -355,6 +355,7 @@ k8s-ai-driven-event-pipeline/
 │   ├── docker-compose/       # Kafka infrastructure (KRaft mode)
 │   └── chaos/                # Failure injection manifests (ImagePull, CrashLoop, OOM)
 ├── specs/schemas/            # JSON Schema contracts (k8s-event, ai-analysis)
+├── roadmap.md                # Future phases (20–27) and release milestones
 ├── scripts/
 │   ├── bootstrap.sh          # Pre-flight validation & platform launcher
 │   ├── remediation-smoke-test.sh  # Remediation API contract validation

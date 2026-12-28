@@ -5,7 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0-beta.1] - 2025-07-31
+## [0.1.0-beta.2] - 2026-07-31
+### Added
+- **E2E Validation:** Playwright suite (`ui/e2e`: dashboard, navigation, error states, remediation) executed through `make test-e2e` against `deployments/docker-compose.e2e.yaml`, with a `mock-ai-server` and `scripts/seed-kafka-events.sh` for deterministic event seeding.
+- **CI:** `e2e-pipeline` job (push events only) running the Playwright suite.
+- **Resilience:** Kafka consumer error handler (`KafkaErrorHandlerConfig`) with exponential retry and dead letter publishing recoverer.
+- **Frontend:** React `ErrorBoundary` wrapping the analysis list and the audit log view.
+### Changed
+- Domain services are instantiated through explicit bean configuration (`DomainServiceBeansConfig`) instead of stereotype annotations; Jackson annotations were moved out of the domain model into a mixin.
+- CI path filters adjusted so that changes under the relevant directories trigger the correct pipelines.
+### Security
+- OpenSearch container image pinned by SHA-256 digest in `docker-compose.yaml`.
+
+## [0.1.0-beta.1] - 2026-07-31
 
 ### Added
 
@@ -40,4 +52,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-CORS containerized operation via Nginx reverse-proxy.
 - Secrets isolation via environment variable placeholders (never hardcoded).
 
+[0.1.0-beta.2]: https://github.com/antonalag/k8s-ai-driven-event-pipeline/releases/tag/v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/antonalag/k8s-ai-driven-event-pipeline/releases/tag/v0.1.0-beta.1
