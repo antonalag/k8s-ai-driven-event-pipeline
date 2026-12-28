@@ -2,7 +2,7 @@
 
 Este documento define las fases futuras del proyecto, priorizadas por **impacto técnico** y **valor demostrativo**. El objetivo no es "ir a producción" — es construir un portfolio project que demuestre profundidad de ingeniería y explore tecnologías interesantes.
 
-**Estado actual:** v0.1.0-beta.2 — 19 fases completadas (milestones 1–52) y 4 milestones posteriores sin fase asignada (53–56: gobernanza y release, reestructuración de paquetes, remediación de cumplimiento y validación E2E con Playwright). El pipeline E2E con Playwright está implementado; la ejecución satisfactoria del job de CI `e2e-pipeline` no está verificada (ver M56). Detalle y evidencias en `docs/system.spec.md`.
+**Estado actual:** v0.1.0-beta.2 — 19 fases completadas (milestones 1–52) y 4 milestones posteriores sin fase asignada (53–56: gobernanza y release, reestructuración de paquetes, remediación de cumplimiento y validación E2E con Playwright). El pipeline E2E con Playwright está implementado y el job de CI `e2e-pipeline` se ejecutó satisfactoriamente en los runs `30624803886` (commit `780520b`) y `52344918150` (commit `c0025cb`); ver M56. Detalle y evidencias en `docs/system.spec.md`.
 
 ---
 
