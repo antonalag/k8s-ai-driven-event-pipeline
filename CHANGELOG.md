@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Observability (ai-analyzer):** ERROR structured log and counter `pipeline.remediation.verdict.persistence.failures` (`failure_class`: `transient`, `permanent`, `collision`) when the `HEALTHY` verdict after a remediation cannot be persisted. The counter is verified by tests only and has no operational export before Phase 20.
 - **Tests:** `integrationTest` Gradle task (JUnit tag `integration`, excluded from `test`) running against a real OpenSearch `2.18.0` container pinned by digest (Testcontainers `GenericContainer`).
-- **CI:** `persistence-integration-pipeline` job (isolated, not a required check) running `integrationTest`. Not yet executed on GitHub Actions.
+- **CI:** `persistence-integration-pipeline` job (isolated, not a required check) running `integrationTest`. First run succeeded on PR #9 (run `52559198561`).
 
 ### Known limitations
 Accepted limitations of the OpenSearch persistence reliability work, verbatim (section references point to that spec's `design.md`). Route L has no automatic and no manual recovery, and the counter has no operational export before Phase 20.
