@@ -1,144 +1,57 @@
 package com.platform.analyzer.infrastructure.adapter.outbound.persistence;
 
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
+import com.platform.analyzer.domain.model.valueobject.PersistableAnalysis;
 import net.jqwik.api.*;
 
+import java.time.Instant;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Property-based test verifying document ID format invariant.
- *
- * Property 5: Document ID format invariant
- * For any valid pod name and timestamp, the document ID equals {podName}-{analyzedAtEpochMillis}.
- *
- * Validates: Requirements 6.5
+ * Property 5 (replaces the version of e2e-validation-diagnostic-calibration that derived the id from the clock):
+ * the document id is {podName}-{epoch milliseconds of the supplied analyzedAt}, and the document carries
+ * exactly the supplied analyzedAt. No clock is involved.
  */
-@Tag("Feature: e2e-validation-diagnostic-calibration, Property 5: Document ID format invariant")
 class AiAnalysisDocumentIdPropertyTest {
 
-    /**
-     * Pattern for valid document IDs: {podName}-{epochMillis}
-     * podName = alphanumeric + hyphens; epochMillis = positive long number
-     */
-    private static final Pattern DOC_ID_PATTERN = Pattern.compile("^.+-\\d+$");
-
-    // ─── Property 5a: Document ID matches format {podName}-{analyzedAtEpochMillis} ───
-
     @Property(tries = 100)
-    void documentIdMatchesExpectedFormat(
+    void documentIdIsDerivedFromTheSuppliedAnalyzedAt(
             @ForAll("randomPodName") String podName,
             @ForAll("randomNamespace") String namespace,
             @ForAll("randomVerdict") String verdict,
-            @ForAll("randomRootCause") String rootCause,
             @ForAll("randomActions") List<String> actions,
-            @ForAll("randomMcpTools") List<String> mcpToolsUsed,
-            @ForAll("randomBoolean") boolean mcpContextAvailable
+            @ForAll("randomInstant") Instant analyzedAt
     ) {
-        AiAnalysis analysis = new AiAnalysis(
-                podName, namespace, verdict, rootCause, actions,
-                mcpToolsUsed, mcpContextAvailable
-        );
+        AiAnalysisDocument doc = AiAnalysisDocument.from(PersistableAnalysis.local(
+                new AiAnalysis(podName, namespace, verdict, "root cause", actions), analyzedAt));
 
-        AiAnalysisDocument doc = AiAnalysisDocument.from(analysis);
-
-        // ID must match the pattern {podName}-{epochMillis}
-        assertThat(doc.getId())
-                .as("Document ID must match pattern: {podName}-{epochMillis}")
-                .matches(DOC_ID_PATTERN);
-    }
-
-    // ─── Property 5b: Document ID starts with the exact pod name ─────────────────
-
-    @Property(tries = 100)
-    void documentIdStartsWithPodName(
-            @ForAll("randomPodName") String podName,
-            @ForAll("randomNamespace") String namespace,
-            @ForAll("randomVerdict") String verdict,
-            @ForAll("randomRootCause") String rootCause,
-            @ForAll("randomActions") List<String> actions
-    ) {
-        AiAnalysis analysis = new AiAnalysis(podName, namespace, verdict, rootCause, actions);
-
-        AiAnalysisDocument doc = AiAnalysisDocument.from(analysis);
-
-        assertThat(doc.getId())
-                .as("Document ID must start with the pod name")
-                .startsWith(podName + "-");
-    }
-
-    // ─── Property 5c: Epoch millis portion is a valid positive number ────────────
-
-    @Property(tries = 100)
-    void documentIdContainsValidEpochMillis(
-            @ForAll("randomPodName") String podName,
-            @ForAll("randomNamespace") String namespace,
-            @ForAll("randomVerdict") String verdict,
-            @ForAll("randomRootCause") String rootCause,
-            @ForAll("randomActions") List<String> actions
-    ) {
-        AiAnalysis analysis = new AiAnalysis(podName, namespace, verdict, rootCause, actions);
-
-        AiAnalysisDocument doc = AiAnalysisDocument.from(analysis);
-
-        // Extract the epoch millis portion after the last hyphen
-        String id = doc.getId();
-        String prefix = podName + "-";
-        assertThat(id).startsWith(prefix);
-
-        String epochPart = id.substring(prefix.length());
-        long epochMillis = Long.parseLong(epochPart);
-
-        assertThat(epochMillis)
-                .as("Epoch millis must be a positive number representing a valid timestamp")
-                .isPositive();
-    }
-
-    // ─── Property 5d: Document ID is deterministic for same input at same instant ─
-
-    @Property(tries = 50)
-    void documentIdPodNameIsPreserved(
-            @ForAll("randomPodName") String podName,
-            @ForAll("randomNamespace") String namespace,
-            @ForAll("randomVerdict") String verdict,
-            @ForAll("randomRootCause") String rootCause,
-            @ForAll("randomActions") List<String> actions
-    ) {
-        AiAnalysis analysis = new AiAnalysis(podName, namespace, verdict, rootCause, actions);
-
-        AiAnalysisDocument doc = AiAnalysisDocument.from(analysis);
-
-        // The pod name stored in the document must match the analysis pod name
         assertThat(doc.getPodName()).isEqualTo(podName);
-        // analyzedAt must be set (non-null)
-        assertThat(doc.getAnalyzedAt()).isNotNull();
-        // ID must equal podName + "-" + analyzedAt epoch millis
-        String expectedId = podName + "-" + doc.getAnalyzedAt().toEpochMilli();
-        assertThat(doc.getId()).isEqualTo(expectedId);
+        assertThat(doc.getAnalyzedAt()).isEqualTo(analyzedAt);
+        assertThat(doc.getId()).isEqualTo(podName + "-" + analyzedAt.toEpochMilli());
+        assertThat(doc.getId()).startsWith(podName + "-");
+        assertThat(doc.getId().substring(podName.length() + 1)).matches("\\d+");
+        assertThat(doc.getStatus()).isEqualTo("PENDING");
     }
 
-    // ─── Providers ───────────────────────────────────────────────────────────────
+    @Property(tries = 100)
+    void sameInputsGiveTheSameDocumentId(
+            @ForAll("randomPodName") String podName, @ForAll("randomInstant") Instant analyzedAt) {
+        AiAnalysis analysis = new AiAnalysis(podName, "ns", "HEALTHY", "r", List.of());
+        assertThat(AiAnalysisDocument.from(PersistableAnalysis.local(analysis, analyzedAt)).getId())
+                .isEqualTo(AiAnalysisDocument.from(PersistableAnalysis.local(analysis, analyzedAt)).getId());
+    }
 
     @Provide
     Arbitrary<String> randomPodName() {
-        return Arbitraries.strings()
-                .alpha()
-                .numeric()
-                .withChars('-')
-                .ofMinLength(1)
-                .ofMaxLength(63);
+        return Arbitraries.strings().alpha().numeric().withChars('-').ofMinLength(1).ofMaxLength(63)
+                .filter(s -> !s.isBlank());
     }
 
     @Provide
     Arbitrary<String> randomNamespace() {
-        return Arbitraries.strings()
-                .alpha()
-                .numeric()
-                .withChars('-')
-                .ofMinLength(1)
-                .ofMaxLength(63);
+        return Arbitraries.strings().alpha().numeric().withChars('-').ofMinLength(1).ofMaxLength(63);
     }
 
     @Provide
@@ -147,34 +60,14 @@ class AiAnalysisDocumentIdPropertyTest {
     }
 
     @Provide
-    Arbitrary<String> randomRootCause() {
-        return Arbitraries.strings()
-                .alpha()
-                .numeric()
-                .withChars(' ', '.', ',', '-')
-                .ofMinLength(5)
-                .ofMaxLength(200);
-    }
-
-    @Provide
     Arbitrary<List<String>> randomActions() {
-        Arbitrary<String> action = Arbitraries.strings()
-                .alpha()
-                .numeric()
-                .withChars(' ', '-', '/')
-                .ofMinLength(5)
-                .ofMaxLength(100);
-        return action.list().ofMinSize(1).ofMaxSize(5);
+        return Arbitraries.strings().alpha().numeric().withChars(' ', '-', '/').ofMinLength(5).ofMaxLength(100)
+                .list().ofMinSize(1).ofMaxSize(5);
     }
 
     @Provide
-    Arbitrary<List<String>> randomMcpTools() {
-        return Arbitraries.of("describe_pod", "get_events", "get_logs")
-                .list().ofMinSize(0).ofMaxSize(3).uniqueElements();
-    }
-
-    @Provide
-    Arbitrary<Boolean> randomBoolean() {
-        return Arbitraries.of(true, false);
+    Arbitrary<Instant> randomInstant() {
+        return Arbitraries.longs().between(946_684_800L, 4_102_444_800L)
+                .flatMap(s -> Arbitraries.integers().between(0, 999_999_999).map(n -> Instant.ofEpochSecond(s, n)));
     }
 }

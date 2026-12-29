@@ -1,17 +1,25 @@
 package com.platform.analyzer.domain.service;
 
+import com.platform.analyzer.domain.exception.DocumentIdCollisionException;
+import com.platform.analyzer.domain.exception.PermanentPersistenceException;
+import com.platform.analyzer.domain.model.enums.FailureClass;
+import com.platform.analyzer.domain.model.enums.PersistenceOutcome;
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
+import com.platform.analyzer.domain.model.valueobject.PersistableAnalysis;
 import com.platform.analyzer.domain.model.command.FixImageCommand;
 import com.platform.analyzer.domain.model.valueobject.RemediationResult;
 import com.platform.analyzer.domain.model.command.RestartCommand;
 import com.platform.analyzer.domain.model.command.ScaleCommand;
 import com.platform.analyzer.domain.port.outbound.AiAnalysisRepositoryPort;
 import com.platform.analyzer.domain.port.outbound.RemediationPort;
+import com.platform.analyzer.domain.port.outbound.RemediationVerdictMetricsPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -25,11 +33,17 @@ public class RemediationOrchestrator {
 
     private final RemediationPort remediationPort;
     private final AiAnalysisRepositoryPort analysisRepository;
+    private final Clock clock;
+    private final RemediationVerdictMetricsPort verdictMetrics;
 
     public RemediationOrchestrator(RemediationPort remediationPort,
-                                   AiAnalysisRepositoryPort analysisRepository) {
+                                   AiAnalysisRepositoryPort analysisRepository,
+                                   Clock clock,
+                                   RemediationVerdictMetricsPort verdictMetrics) {
         this.remediationPort = remediationPort;
         this.analysisRepository = analysisRepository;
+        this.clock = clock;
+        this.verdictMetrics = verdictMetrics;
     }
 
     /**
@@ -61,7 +75,7 @@ public class RemediationOrchestrator {
 
         if (result instanceof RemediationResult.Success) {
             logSuccess(correlationId, action, deploymentName, namespace, durationMs);
-            persistHealthyVerdict(deploymentName, namespace, action);
+            persistHealthyVerdict(correlationId, deploymentName, namespace, action);
         } else if (result instanceof RemediationResult.Failure failure) {
             logFailure(correlationId, action, failure.errorCode(), failure.errorMessage(), durationMs);
         }
@@ -123,15 +137,20 @@ public class RemediationOrchestrator {
     }
 
     /**
-     * Persists a HEALTHY verdict for the deployment after successful remediation.
+     * Persists a HEALTHY verdict for the deployment after successful remediation (create-only).
      * Uses the deploymentName as a synthetic podName prefix that the query controller
      * groups with the original pod analyses via extractDeploymentPrefix.
+     *
+     * <p>The remediation has already succeeded, so a persistence failure never changes its result. It is also never
+     * silent: it is logged as a structured ERROR event and counted. There is NO automatic recovery on this route
+     * (no retry, no Kafka publication, no outbox): when the write fails the HEALTHY document is not created.
+     * The identity instant comes from the injected clock, read once.
      */
-    private void persistHealthyVerdict(String deploymentName, String namespace, String action) {
+    private void persistHealthyVerdict(UUID correlationId, String deploymentName, String namespace, String action) {
+        String analysisId = null;
         try {
             // Synthetic podName following K8s naming: deployment-remediated-resolved
             String syntheticPodName = deploymentName + "-remediated-resolved";
-
             AiAnalysis healthy = new AiAnalysis(
                     syntheticPodName,
                     namespace,
@@ -139,12 +158,29 @@ public class RemediationOrchestrator {
                     "Remediated via " + action + ". Pod recovered.",
                     List.of()
             );
-            analysisRepository.save(healthy);
-
-            log.info("[REMEDIATION] Persisted HEALTHY verdict for deployment '{}'", deploymentName);
-        } catch (Exception e) {
-            log.warn("[REMEDIATION] Failed to persist HEALTHY verdict for deployment '{}': {}",
-                    deploymentName, e.getMessage());
+            PersistableAnalysis persistable = PersistableAnalysis.local(healthy, clock.instant());
+            analysisId = persistable.id().value();
+            PersistenceOutcome outcome = analysisRepository.saveIfAbsent(persistable);
+            log.info("[REMEDIATION] HEALTHY verdict for deployment '{}': {} (id '{}')",
+                    deploymentName, outcome, analysisId);
+        } catch (RuntimeException e) {
+            FailureClass failureClass = failureClassOf(e);
+            log.error("""
+                    {"event":"healthy_verdict_persistence_failed","correlationId":"{}","action":"{}","deployment":"{}","namespace":"{}","analysisId":"{}","failureClass":"{}","autoRecovery":"none","exception":"{}"}""",
+                    correlationId, action, deploymentName, namespace,
+                    analysisId == null ? "" : analysisId,
+                    failureClass.name().toLowerCase(Locale.ROOT), e.getClass().getSimpleName());
+            verdictMetrics.recordHealthyVerdictPersistenceFailure(failureClass);
         }
+    }
+
+    private static FailureClass failureClassOf(RuntimeException e) {
+        if (e instanceof DocumentIdCollisionException) {
+            return FailureClass.COLLISION;
+        }
+        if (e instanceof PermanentPersistenceException) {
+            return FailureClass.PERMANENT;
+        }
+        return FailureClass.TRANSIENT;
     }
 }

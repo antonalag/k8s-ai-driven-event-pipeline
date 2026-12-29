@@ -178,7 +178,7 @@ class AuditLogQueryProperties {
         AiAnalysis analysis = new AiAnalysis(
                 podName, "default", "CrashLoopBackOff",
                 "Root cause for " + podName, List.of("restart pod"));
-        AiAnalysisDocument doc = AiAnalysisDocument.from(analysis);
+        AiAnalysisDocument doc = AiAnalysisDocument.from(com.platform.analyzer.domain.model.valueobject.PersistableAnalysis.local(analysis, Instant.now()));
         doc.setStatus(status);
         doc.setResolvedAt(resolvedAt);
         return doc;

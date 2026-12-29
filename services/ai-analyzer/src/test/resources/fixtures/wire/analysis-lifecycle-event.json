@@ -1,0 +1,1 @@
+{"analysisId":"chaos-crashloop-pod-1785406530123","podName":"chaos-crashloop-pod","namespace":"chaos-validation","previousStatus":"PENDING","newStatus":"DISMISSED","resolutionReason":"operator dismissed","resolvedAt":1785406800.250000000,"eventType":"LIFECYCLE_CHANGE"}

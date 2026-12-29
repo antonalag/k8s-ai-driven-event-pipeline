@@ -8,11 +8,14 @@ import com.platform.analyzer.domain.port.outbound.LifecycleMessagingPort;
 import com.platform.analyzer.domain.port.outbound.McpContextPort;
 import com.platform.analyzer.domain.port.outbound.PipelineTracer;
 import com.platform.analyzer.domain.port.outbound.RemediationPort;
+import com.platform.analyzer.domain.port.outbound.RemediationVerdictMetricsPort;
 import com.platform.analyzer.domain.service.DismissAnalysisService;
 import com.platform.analyzer.domain.service.PodAnalyzerService;
 import com.platform.analyzer.domain.service.RemediationOrchestrator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
 
 /**
  * Registers domain services as Spring beans from the infrastructure layer,
@@ -39,10 +42,18 @@ public class DomainServiceBeansConfig {
         return new DismissAnalysisService(lifecycleRepository, messagingPort);
     }
 
+    /** Source of the identity instant of locally generated analyses (injected so tests can fix it). */
+    @Bean
+    public Clock clock() {
+        return Clock.systemUTC();
+    }
+
     @Bean
     public RemediationOrchestrator remediationOrchestrator(
             RemediationPort remediationPort,
-            AiAnalysisRepositoryPort analysisRepository) {
-        return new RemediationOrchestrator(remediationPort, analysisRepository);
+            AiAnalysisRepositoryPort analysisRepository,
+            Clock clock,
+            RemediationVerdictMetricsPort verdictMetrics) {
+        return new RemediationOrchestrator(remediationPort, analysisRepository, clock, verdictMetrics);
     }
 }

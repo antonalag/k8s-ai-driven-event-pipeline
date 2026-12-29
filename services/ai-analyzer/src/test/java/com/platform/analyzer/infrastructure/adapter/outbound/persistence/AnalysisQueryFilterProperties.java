@@ -5,6 +5,7 @@ import com.platform.analyzer.domain.model.valueobject.AiAnalysisView;
 import net.jqwik.api.*;
 import net.jqwik.api.constraints.IntRange;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -84,7 +85,7 @@ class AnalysisQueryFilterProperties {
         AiAnalysis analysis = new AiAnalysis(
                 podName, "default", verdict,
                 "Test root cause", List.of("restart pod"));
-        AiAnalysisDocument doc = AiAnalysisDocument.from(analysis);
+        AiAnalysisDocument doc = AiAnalysisDocument.from(com.platform.analyzer.domain.model.valueobject.PersistableAnalysis.local(analysis, Instant.now()));
         doc.setStatus(status);
         return doc;
     }

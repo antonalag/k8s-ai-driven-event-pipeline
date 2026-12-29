@@ -1,6 +1,8 @@
 package com.platform.analyzer.domain.model.entity;
 
+import com.platform.analyzer.domain.exception.InvalidLifecycleEventException;
 import com.platform.analyzer.domain.model.enums.AnalysisStatus;
+import com.platform.analyzer.domain.model.enums.LifecycleUpdateOutcome;
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 
 import java.time.LocalDateTime;
@@ -49,6 +51,31 @@ public class AnalysisLifecycle {
         this.resolutionReason = (reason == null || reason.isBlank())
             ? "Dismissed by operator"
             : reason;
+    }
+
+    /**
+     * Applies a transition to a terminal status, as requested by a lifecycle event. The only way into a terminal
+     * status is from PENDING; a terminal status is never left or replaced.
+     *
+     * @return {@code APPLIED} when the status changed; {@code ALREADY_APPLIED} when the entity already has
+     *         {@code target}; {@code REJECTED_TERMINAL} when it has the other terminal status. In the last two
+     *         cases the entity is left untouched.
+     * @throws InvalidLifecycleEventException if {@code target} is null or not terminal
+     */
+    public LifecycleUpdateOutcome transitionTo(AnalysisStatus target, LocalDateTime timestamp, String reason) {
+        if (target == null || !target.isTerminal()) {
+            throw new InvalidLifecycleEventException("Target status must be terminal: " + target);
+        }
+        if (this.status == target) {
+            return LifecycleUpdateOutcome.ALREADY_APPLIED;
+        }
+        if (isResolved()) {
+            return LifecycleUpdateOutcome.REJECTED_TERMINAL;
+        }
+        this.status = target;
+        this.resolvedAt = timestamp;
+        this.resolutionReason = reason;
+        return LifecycleUpdateOutcome.APPLIED;
     }
 
     public boolean isResolved() {

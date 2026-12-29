@@ -240,7 +240,10 @@ class McpCircuitBreakerGatingPropertyTest {
 
     static class StubAiAnalysisRepositoryPort implements AiAnalysisRepositoryPort {
         @Override
-        public void save(AiAnalysis analysis) { /* no-op */ }
+        public com.platform.analyzer.domain.model.enums.PersistenceOutcome saveIfAbsent(
+                com.platform.analyzer.domain.model.valueobject.PersistableAnalysis analysis) {
+            return com.platform.analyzer.domain.model.enums.PersistenceOutcome.CREATED;
+        }
         @Override
         public List<AiAnalysis> findByPodName(String podName) {
             return List.of();
