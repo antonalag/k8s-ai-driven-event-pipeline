@@ -1,0 +1,347 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Pipeline Metrics Contract v1.0.0 — Phase 20 (Observability & Metrics)
+#
+# Produced by task 20.0.3 of spec `pipeline-observability` from the draft
+# `specs/pipeline-metrics.v1.yaml` (input only, not authoritative), applying
+# `design.md` §10 and owner decisions F20-D1…D19.
+#
+# STATUS: APPROVED by the owner on 2026-12-29 (task 20.0.5). This file is
+# normative from the closure of task 20.0.5. No instrumentation implements it yet,
+# except the pre-existing metric pipeline.remediation.verdict.persistence.failures.
+#
+# Conventions
+#   - Micrometer names use dots; Prometheus names are derived by the Prometheus
+#     registry (dots -> underscores, base-unit suffix, `_total` for counters).
+#   - Own metrics are registered through small domain outbound ports, one per
+#     context, implemented by Micrometer adapters in
+#     `infrastructure/adapter/outbound/metrics/`. The domain never imports
+#     Micrometer.
+#   - Every metric carries the common tag `application=ai-analyzer`.
+#   - Three states are never mixed: persisted (OpenSearch call returned),
+#     hand-off (messaging port call returned without throwing) and broker
+#     acknowledgement (asynchronous send callback). Broker acknowledgement is
+#     NOT measured by this contract (TD-1).
+# ──────────────────────────────────────────────────────────────────────────────
+contract: pipeline-metrics
+version: 1.0.0
+service: ai-analyzer
+status: approved
+normativeAfter: "task 20.0.5 of spec pipeline-observability (owner review and closure)"
+derivedFrom:
+  draft: specs/pipeline-metrics.v1.yaml
+  draftMd5: f7643fce0d27499c04e42961eb0439f5
+
+versioning:
+  scheme: semver
+  minor:
+    - Adding a compatible metric.
+    - Adding a value to a closed label set.
+  major:
+    - Renaming a metric.
+    - Changing the type or the unit of a metric.
+    - Removing a metric or a label.
+    - Adding a label to an existing metric.
+    - Changing the histogram buckets of a metric.
+
+registration:
+  ports:
+    - EventFlowMetricsPort
+    - AiAnalysisMetricsPort
+    - RemediationMetricsPort
+    - DismissalMetricsPort
+    - MessagingHandoffMetricsPort
+    - RemediationVerdictMetricsPort   # pre-existing; unchanged
+  adapterPackage: infrastructure/adapter/outbound/metrics
+  preRegistration: >
+    Meters with closed label sets are registered at construction so that every
+    label combination exists from start (value zero).
+
+commonTags:
+  application: ai-analyzer
+
+labelPolicy:
+  # Scope: `forbiddenLabels`, `ownMetrics` and the allowlist rule apply to the
+  # own metrics `pipeline.*` (section `metrics`) only. Framework metrics are
+  # governed by the labels and filters declared in their own entry of section
+  # `frameworkMetrics` (filters per F20-D9, set in task 20.2.8); `forbiddenLabels`
+  # does not apply to them.
+  # For own metrics, labels are an allowlist per metric: any label or label
+  # value not listed in this contract is a contract violation.
+  scope:
+    forbiddenLabels: own metrics (pipeline.*) only
+    allowlist: own metrics (pipeline.*) only
+    frameworkMetrics: governed by the labels and filters of each frameworkMetrics entry
+  forbiddenLabels:
+    - podName
+    - namespace
+    - deploymentKey
+    - correlationId
+    - analysisId
+    - model          # BYOK model names are user-provided and unbounded
+    - exception      # exception class names on own metrics
+    - message
+    - url
+  ownMetrics:
+    unit: maxLabelCombinations
+    definition: >
+      Number of distinct combinations of label values of one own metric (one
+      Micrometer meter per combination), not counting the common tag.
+      Normative.
+    maxPerMetric: 50
+  frameworkMetrics:
+    unit: seriesBudget
+    definition: >
+      Maximum number of samples (non-comment lines) exported by
+      /actuator/prometheus for one metric family.
+    rule: >
+      No histogram or percentile distribution may be enabled for library
+      meters without a reviewed budget change.
+  expectedSeries: >
+    Informative only. Values are inferences until verification P2 (exported
+    suffixes) is completed in task 20.2.8; they are not acceptance criteria.
+
+metrics:
+  # ── Event flow ──────────────────────────────────────────────────────────────
+  - name: pipeline.events.received
+    prometheusName: pipeline_events_received_total
+    type: Counter
+    unit: deliveries
+    description: >
+      Deliveries of k8s-pod-events records to PodEventConsumer, including
+      redeliveries. This is NOT a count of unique events.
+    labels:
+      status:
+        allowed: [Failed, Pending, Unknown, Running, Succeeded]
+    maxLabelCombinations: 5
+    expectedSeries: 5
+    registeredBy: PodEventConsumer via EventFlowMetricsPort
+
+  - name: pipeline.events.processed
+    prometheusName: pipeline_events_processed_total
+    type: Counter
+    unit: events
+    description: >
+      Incremented immediately after the synchronous hand-off of a verdict
+      (publish() returned without exception) and before any later step of the
+      delivery (recordAnalysis, clearCooldown). `analyzed` = AI verdict;
+      `degraded` = verdict DEGRADED returned by the AI fallback; `resolved` =
+      HEALTHY verdict published without AI invocation. Does NOT mean the
+      broker acknowledged the record.
+    labels:
+      outcome:
+        allowed: [analyzed, degraded, resolved]
+    maxLabelCombinations: 3
+    expectedSeries: 3
+    registeredBy: PodEventConsumer via EventFlowMetricsPort
+
+  - name: pipeline.events.discarded
+    prometheusName: pipeline_events_discarded_total
+    type: Counter
+    unit: deliveries
+    description: >
+      Deliveries that end without a verdict hand-off. `not_actionable` = status
+      not requiring analysis; `cooldown` = deployment analysed recently;
+      `analysis_failed` = only an AiAnalysisException that reaches the catch of
+      PodEventConsumer. A DEGRADED verdict is never `analysis_failed`.
+      Deliveries that end with an exception not handled by PodEventConsumer are
+      counted neither here nor in pipeline.events.processed (known gap).
+    labels:
+      reason:
+        allowed: [not_actionable, cooldown, analysis_failed]
+    maxLabelCombinations: 3
+    expectedSeries: 3
+    registeredBy: PodEventConsumer via EventFlowMetricsPort
+
+  # ── AI analysis ─────────────────────────────────────────────────────────────
+  - name: pipeline.ai.analysis.duration
+    prometheusName: pipeline_ai_analysis_duration_seconds
+    type: Timer
+    unit: seconds
+    description: >
+      Wall-clock latency of one AI analysis attempt, measured in the AI
+      resilience decorator. `success` = the delegate returned a result;
+      `error` = the delegate threw and the decorator returned DEGRADED;
+      `fallback` = the circuit breaker did not permit the call. Exceptions the
+      decorator does not catch record no sample. No AI timeout exists in this
+      phase: samples above 60 s fall into +Inf and percentiles above 60 s are
+      not resolved.
+    histogramBucketsSeconds: [1, 5, 10, 30, 60]
+    labels:
+      provider:
+        allowed: [ollama, byok]
+      outcome:
+        allowed: [success, error, fallback]
+    maxLabelCombinations: 6
+    expectedSeries: 54   # per combination: 5 buckets + +Inf + _count + _sum + _max (inference)
+    registeredBy: ResilientAiLanguageModelAdapter via AiAnalysisMetricsPort
+
+  # ── Write path and lifecycle ────────────────────────────────────────────────
+  - name: pipeline.remediations
+    prometheusName: pipeline_remediations_total
+    type: Counter
+    unit: operations
+    description: >
+      Remediation requests handled by RemediationOrchestrator. `outcome` is
+      assigned by origin: Success -> success; Failure created by the
+      orchestrator's local validation (INVALID_PARAMS, UNSUPPORTED_ACTION) ->
+      rejected; CIRCUIT_OPEN from the resilient port adapter -> circuit_open;
+      any Failure returned by the MCP adapter (including INVALID_PARAMS from
+      JSON-RPC -32602, RESOURCE_NOT_FOUND, TIMEOUT, UPSTREAM_FAILURE,
+      FORBIDDEN, MCP_ERROR_*) and any RemediationException -> failure. An
+      action outside the three tools is recorded as `unsupported`; the raw
+      value is never a label value. Exceptions keep propagating unchanged.
+    labels:
+      action:
+        allowed: [restart_deployment, scale_deployment, fix_container_image, unsupported]
+      outcome:
+        allowed: [success, failure, circuit_open, rejected]
+    maxLabelCombinations: 16
+    expectedSeries: 16
+    registeredBy: RemediationOrchestrator via RemediationMetricsPort
+
+  - name: pipeline.dismissals
+    prometheusName: pipeline_dismissals_total
+    type: Counter
+    unit: operations
+    description: >
+      Dismiss requests handled by DismissAnalysisService. `dismissed` = the
+      state change was persisted (save returned), regardless of the later
+      lifecycle-event publication; `not_found` / `already_resolved` = the two
+      business exceptions; `error` = any other RuntimeException before or
+      during persistence. A synchronous failure of the later publication is
+      counted in pipeline.messaging.handoff.failures, not here. HTTP behavior
+      is unchanged.
+    labels:
+      outcome:
+        allowed: [dismissed, not_found, already_resolved, error]
+    maxLabelCombinations: 4
+    expectedSeries: 4
+    registeredBy: DismissAnalysisService via DismissalMetricsPort
+
+  - name: pipeline.messaging.handoff.failures
+    prometheusName: pipeline_messaging_handoff_failures_total
+    type: Counter
+    unit: hand-offs
+    description: >
+      Synchronous failures of a messaging-port call: publish() of an analysis
+      or HEALTHY verdict (`analysis_verdict`) or publishLifecycleEvent() after
+      a persisted dismissal (`lifecycle_change`). The exception keeps
+      propagating unchanged. DOES NOT DETECT ASYNCHRONOUS BROKER FAILURES
+      (TD-1): a record accepted by the producer and later lost is not counted.
+    labels:
+      event_kind:
+        allowed: [analysis_verdict, lifecycle_change]
+    maxLabelCombinations: 2
+    expectedSeries: 2
+    registeredBy: PodEventConsumer and DismissAnalysisService via MessagingHandoffMetricsPort
+
+  - name: pipeline.remediation.verdict.persistence.failures
+    prometheusName: pipeline_remediation_verdict_persistence_failures_total
+    type: Counter
+    unit: failures
+    description: >
+      Failures to persist the HEALTHY verdict written by RemediationOrchestrator
+      after a successful remediation (Route L). It does not count dismissal
+      persistence failures (those are pipeline.dismissals{outcome=error}).
+      DUPLICATE_IGNORED is not a failure and does not increment it. There is
+      no automatic or manual recovery of the missing document (KL-1); this
+      metric only makes the failure visible. Pre-existing metric, incorporated
+      without any change to its implementation.
+    labels:
+      failure_class:
+        allowed: [transient, permanent, collision]
+    maxLabelCombinations: 3
+    expectedSeries: 3
+    registeredBy: RemediationOrchestrator via RemediationVerdictMetricsPort (MicrometerRemediationVerdictMetrics)
+    implemented: true
+
+frameworkMetrics:
+  - family: resilience4j.circuitbreaker.*
+    prometheusFamily: resilience4j_circuitbreaker_*
+    meters:
+      - resilience4j.circuitbreaker.state            # Gauge, tags name, state
+      - resilience4j.circuitbreaker.buffered.calls   # Gauge, tags name, kind
+      - resilience4j.circuitbreaker.slow.calls       # Gauge, tags name, kind
+      - resilience4j.circuitbreaker.failure.rate     # Gauge, tag name
+      - resilience4j.circuitbreaker.slow.call.rate   # Gauge, tag name
+      - resilience4j.circuitbreaker.calls            # Timer, tags name, kind
+      - resilience4j.circuitbreaker.not.permitted.calls  # Counter, tags name, kind
+    labels:
+      name:
+        allowed: [aiLanguageModel, mcpCircuitBreaker, mutationCircuitBreaker]
+      state:
+        allowed: [closed, open, half_open, disabled, forced_open, metrics_only]
+      kind:
+        allowed: [successful, failed, ignored, not_permitted]
+    registeredBy: >
+      CircuitBreakerMetricsConfig: one TaggedCircuitBreakerMetrics per
+      registry (aiCircuitBreakerRegistry, mcpCircuitBreakerRegistry,
+      mutationCircuitBreakerRegistry), injected with @Qualifier; each registry
+      bound exactly once.
+    dependency: io.github.resilience4j:resilience4j-micrometer:2.2.0
+    seriesBudget: 72
+    analyticalCount: "48 meters / 66 samples (inference until task 20.2.8)"
+    verification: required in task 20.2.8
+
+  - family: jvm.*, process.*, system.*
+    prometheusFamily: jvm_*, process_*, system_*
+    registeredBy: Spring Boot Actuator auto-configuration
+    seriesBudget: null   # measured in task 20.2.8, approved by the owner
+    availability: UNVERIFIED
+
+  - family: http.server.requests
+    prometheusFamily: http_server_requests_seconds
+    labels:
+      method: standard HTTP methods
+      uri: route template only (never a raw path)
+      status: HTTP status code
+      outcome: Micrometer outcome class
+      exception: framework-provided exception simple name (framework metric; allowed here because labelPolicy.forbiddenLabels applies to own metrics only)
+    registeredBy: Spring Boot Actuator auto-configuration
+    seriesBudget: null   # measured in task 20.2.8, approved by the owner
+    availability: UNVERIFIED
+
+  - family: kafka.consumer.*, kafka.producer.*
+    prometheusFamily: kafka_consumer_*, kafka_producer_*
+    description: >
+      Kafka client metrics of the ai-analyzer consumers and producer, including
+      CLIENT-OBSERVED record lag. This is not broker-side lag per group, it is
+      absent while the consumer is down, and it does not provide total lag
+      visibility.
+    registeredBy: MicrometerConsumerListener / MicrometerProducerListener added by Spring Boot KafkaMetricsAutoConfiguration
+    seriesBudget: null   # measured in task 20.2.8, approved by the owner
+    availability: UNVERIFIED   # names verified in task 20.2.9
+
+  - family: spring.kafka.listener
+    prometheusFamily: spring_kafka_listener_*
+    registeredBy: Spring Kafka listener containers
+    seriesBudget: null   # measured in task 20.2.8, approved by the owner
+    availability: UNVERIFIED
+
+deferred:
+  - name: pipeline.dlq.published
+    reason: >
+      Deferred to the future Kafka reliability spec (F20-D19). Would count
+      records entering a dead letter topic; it does not represent retained
+      backlog. Not part of contract v1.0.0.
+  - name: pipeline.dlq.publish.failures
+    reason: Deferred to the future Kafka reliability spec (F20-D19). Not part of contract v1.0.0.
+
+outOfScope:
+  - Asynchronous broker acknowledgement of producer sends (TD-1)
+  - Dead letter topic instrumentation (Kafka reliability spec)
+  - Retained DLT records and broker-side consumer-group lag (kafka-exporter, optional increment 20.6)
+  - Alert notification delivery (Phase 21)
+  - MCP server metrics
+  - k8s-collector metrics
+  - End-to-end event-to-dashboard latency
+
+exposure:
+  actuatorManagementPort: 8083
+  endpoints: [health, prometheus]
+  prometheusEndpoint: /actuator/prometheus
+  rules:
+    - The management port is reachable only on the Docker network (platform-net); it must not be published to the host.
+    - The API port 8082 no longer serves /actuator/* endpoints.
+    - Prometheus publishes no host ports.
+    - Grafana may be published only on 127.0.0.1.

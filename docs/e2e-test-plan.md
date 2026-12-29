@@ -35,7 +35,7 @@ ollama list
 | 1.2 | Kafka responde | `docker exec kafka kafka-broker-api-versions --bootstrap-server localhost:9092` | Lista de API versions sin error |
 | 1.3 | Topics Kafka creados | `docker exec kafka kafka-topics --bootstrap-server localhost:9092 --list` | Muestra `k8s-pod-events` y `ai-analysis-events` |
 | 1.4 | OpenSearch cluster operativo | `curl -s http://localhost:9200/_cluster/health \| jq .status` | `"green"` o `"yellow"` |
-| 1.5 | AI Analyzer actuator UP | `curl -s http://localhost:8082/actuator/health \| jq .status` | `"UP"` |
+| 1.5 | AI Analyzer actuator UP | `docker exec ai-analyzer wget -qO- http://127.0.0.1:8083/actuator/health \| jq .status` (puerto de gestión 8083, no publicado en el host) | `"UP"` |
 | 1.6 | MCP Server healthy | `docker exec mcp-server wget -qO- http://127.0.0.1:3001/health` | Respuesta 200 con body JSON |
 | 1.7 | Observability UI accesible | `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000` | `200` |
 
