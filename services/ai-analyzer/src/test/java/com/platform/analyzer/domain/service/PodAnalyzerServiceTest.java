@@ -30,7 +30,7 @@ class PodAnalyzerServiceTest {
     );
 
     private static final AiAnalysisRepositoryPort EMPTY_REPO = new AiAnalysisRepositoryPort() {
-        @Override public void save(AiAnalysis analysis) {}
+        @Override public com.platform.analyzer.domain.model.enums.PersistenceOutcome saveIfAbsent(com.platform.analyzer.domain.model.valueobject.PersistableAnalysis analysis) { return com.platform.analyzer.domain.model.enums.PersistenceOutcome.CREATED; }
         @Override public List<AiAnalysis> findByPodName(String podName) { return List.of(); }
         @Override public List<AiAnalysis> findByVerdict(String verdict) { return List.of(); }
     };
@@ -85,7 +85,7 @@ class PodAnalyzerServiceTest {
                 "Scheduling delay", List.of("Wait"));
 
         AiAnalysisRepositoryPort repoWithHistory = new AiAnalysisRepositoryPort() {
-            @Override public void save(AiAnalysis analysis) {}
+            @Override public com.platform.analyzer.domain.model.enums.PersistenceOutcome saveIfAbsent(com.platform.analyzer.domain.model.valueobject.PersistableAnalysis analysis) { return com.platform.analyzer.domain.model.enums.PersistenceOutcome.CREATED; }
             @Override public List<AiAnalysis> findByPodName(String podName) {
                 return List.of(previousAnalysis);
             }

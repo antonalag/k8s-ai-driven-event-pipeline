@@ -197,3 +197,106 @@ jobs:
           name: test-results
           path: ui/test-results/
           retention-days: 7
+
+  # Persistence integration tests against a real OpenSearch (spec opensearch-persistence-reliability, task 5.6).
+  # Isolated: depends only on `changes`, no other job lists it in `needs`, and it is not a required status check (O-1).
+  # No image cache (O-2): the job pulls the digest-pinned image (~0.98 GB compressed, ~2.4 GB extracted) on every run
+  # and reports the measured pull time in the job summary.
+  persistence-integration-pipeline:
+    needs: changes
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || needs.changes.outputs.backend == 'true'
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      OPENSEARCH_IMAGE: opensearchproject/opensearch:2.18.0@sha256:7f6fa1efee8f39e94ca30a0a31f95d866c8a99f25a86e6cf6691142d1eab4f9e
+      # Ryuk is pulled by tag (testcontainers/ryuk:0.12.0, no digest); the runner is ephemeral, so it is not needed.
+      TESTCONTAINERS_RYUK_DISABLED: 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11  # v4.1.1
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@99b8673ff64fbf99d8d325f52d9a5bdedb8483e9  # v4.2.1
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'gradle'
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Validate Docker
+        run: |
+          docker version
+          docker info
+      - name: Check OpenSearch image references are identical
+        run: |
+          compose_ref=$(grep -E '^[[:space:]]*image:[[:space:]]*opensearchproject/opensearch:' deployments/docker-compose.yaml \
+            | sed -E 's/^[[:space:]]*image:[[:space:]]*//; s/[[:space:]]*$//')
+          test_ref=$(grep -oE '"opensearchproject/opensearch:[^"]+"' \
+            services/ai-analyzer/src/test/java/com/platform/analyzer/infrastructure/integration/OpenSearchTestContainer.java \
+            | tr -d '"')
+          echo "job:     ${OPENSEARCH_IMAGE}"
+          echo "compose: ${compose_ref}"
+          echo "tests:   ${test_ref}"
+          [ "$(printf '%s\n' "${compose_ref}" | wc -l)" -eq 1 ] || { echo "::error::expected exactly one OpenSearch image in docker-compose.yaml"; exit 1; }
+          [ "$(printf '%s\n' "${test_ref}" | wc -l)" -eq 1 ] || { echo "::error::expected exactly one OpenSearch image in OpenSearchTestContainer.java"; exit 1; }
+          [[ "${compose_ref}" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "::error::compose image is not pinned by a full sha256 digest"; exit 1; }
+          if [ "${compose_ref}" != "${test_ref}" ] || [ "${compose_ref}" != "${OPENSEARCH_IMAGE}" ]; then
+            echo "::error::OpenSearch image references differ (compose, tests, workflow)"
+            exit 1
+          fi
+      - name: Pull OpenSearch image (uncached, timed)
+        run: |
+          start=$(date +%s)
+          docker pull "${OPENSEARCH_IMAGE}"
+          elapsed=$(( $(date +%s) - start ))
+          size=$(docker image inspect --format '{{.Size}}' "${OPENSEARCH_IMAGE}")
+          echo "OpenSearch image pull: ${elapsed}s, ${size} bytes on disk"
+          {
+            echo "### OpenSearch image pull (no cache, O-2)"
+            echo ""
+            echo "- Image: \`${OPENSEARCH_IMAGE}\`"
+            echo "- Pull time: ${elapsed} s"
+            echo "- Size on disk: ${size} bytes"
+          } >> "${GITHUB_STEP_SUMMARY}"
+      - name: Run persistence integration tests
+        run: ./gradlew :services:ai-analyzer:integrationTest --no-daemon
+      - name: Upload integration test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08  # v4.6.0
+        with:
+          name: persistence-integration-reports
+          path: |
+            services/ai-analyzer/build/reports/tests/integrationTest/
+            services/ai-analyzer/build/test-results/integrationTest/
+          retention-days: 7
+      # Testcontainers 1.21.4 marks every resource it creates with label org.testcontainers=true
+      # (plus org.testcontainers.sessionId/.lang/.version); with Ryuk disabled, cleanup is the JUnit extension's.
+      - name: Verify no Testcontainers resources remain
+        if: always()
+        run: |
+          echo "::group::docker ps -a"
+          docker ps -a
+          echo "::endgroup::"
+          echo "::group::docker volume ls"
+          docker volume ls
+          echo "::endgroup::"
+          containers=$(docker ps -aq --filter label=org.testcontainers=true)
+          volumes=$(docker volume ls -q --filter label=org.testcontainers=true)
+          container_count=$(printf '%s' "${containers}" | grep -c . || true)
+          volume_count=$(printf '%s' "${volumes}" | grep -c . || true)
+          echo "Residual Testcontainers containers (label org.testcontainers=true): ${container_count}"
+          echo "Residual Testcontainers volumes (label org.testcontainers=true): ${volume_count}"
+          {
+            echo "### Testcontainers cleanup"
+            echo ""
+            echo "- Residual containers labelled \`org.testcontainers=true\`: ${container_count}"
+            echo "- Residual volumes labelled \`org.testcontainers=true\`: ${volume_count}"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          if [ "${container_count}" -ne 0 ] || [ "${volume_count}" -ne 0 ]; then
+            docker ps -a --filter label=org.testcontainers=true \
+              --format 'table {{.ID}}\t{{.Image}}\t{{.Status}}\t{{.Label "org.testcontainers.sessionId"}}'
+            docker volume ls --filter label=org.testcontainers=true
+            echo "::error::Testcontainers resources remain after the job (containers=${container_count}, volumes=${volume_count})"
+            exit 1
+          fi

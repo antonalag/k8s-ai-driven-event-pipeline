@@ -52,8 +52,27 @@ dependencies {
 
     // Architecture Tests (ArchUnit)
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'
+
+    // Integration tests against a real OpenSearch container (opensearch-persistence-reliability).
+    // No explicit version: the Spring Boot BOM manages it (3.5.14 -> 1.21.4).
+    testImplementation 'org.testcontainers:junit-jupiter'
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // Container-based tests run only through :integrationTest.
+        excludeTags 'integration'
+    }
+}
+
+// Integration tests (JUnit tag "integration"). Not part of `test` or `check`; requires Docker.
+tasks.register('integrationTest', Test) {
+    description = 'Runs tests tagged "integration" against containers (requires Docker).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'integration'
+    }
+    shouldRunAfter tasks.named('test')
 }

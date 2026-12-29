@@ -2,10 +2,12 @@ package com.platform.analyzer.infrastructure.adapter.outbound.persistence;
 
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 import com.platform.analyzer.domain.model.valueobject.AiAnalysisView;
+import com.platform.analyzer.domain.model.valueobject.PersistableAnalysis;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.elasticsearch.annotations.Document;
 import org.springframework.data.elasticsearch.annotations.Field;
 import org.springframework.data.elasticsearch.annotations.FieldType;
+import org.springframework.data.elasticsearch.core.query.SeqNoPrimaryTerm;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -63,26 +65,35 @@ public class AiAnalysisDocument {
     @Field(type = FieldType.Keyword)
     private String modelUsed;
 
+    /**
+     * Document version (_seq_no/_primary_term) as read; not part of _source. When present on save it makes the write
+     * conditional on that version (optimistic concurrency). Null on documents built for creation.
+     */
+    private SeqNoPrimaryTerm seqNoPrimaryTerm;
+
     public AiAnalysisDocument() {}
 
-    public static AiAnalysisDocument from(AiAnalysis analysis) {
+    /**
+     * Builds the document of a persistable analysis. Identity and timestamps come from the record; no clock is read.
+     */
+    public static AiAnalysisDocument from(PersistableAnalysis persistable) {
+        AiAnalysis analysis = persistable.analysis();
         AiAnalysisDocument doc = new AiAnalysisDocument();
-        Instant now = Instant.now();
-        doc.analyzedAt = now;
-        doc.id = analysis.podName() + "-" + now.toEpochMilli();
+        doc.id = persistable.id().value();
+        doc.analyzedAt = persistable.analyzedAt();
+        doc.sourceEventTimestamp = persistable.sourceEventTimestamp();
         doc.podName = analysis.podName();
         doc.namespace = analysis.namespace();
         doc.verdict = analysis.verdict();
         doc.rootCauseAnalysis = analysis.rootCauseAnalysis();
         doc.recommendedActions = analysis.recommendedActions();
-        doc.mcpToolsUsed = analysis.mcpToolsUsed() != null ? analysis.mcpToolsUsed() : List.of();
+        doc.mcpToolsUsed = analysis.mcpToolsUsed();
         doc.mcpContextAvailable = analysis.mcpContextAvailable();
         doc.modelUsed = analysis.modelUsed();
         doc.labels = new HashMap<>();
         doc.status = "PENDING";
         return doc;
     }
-
     public AiAnalysis toDomain() {
         return new AiAnalysis(podName, namespace, verdict, rootCauseAnalysis, recommendedActions,
                 mcpToolsUsed != null ? mcpToolsUsed : List.of(), mcpContextAvailable);
@@ -111,6 +122,7 @@ public class AiAnalysisDocument {
     public void setResolvedAt(Instant resolvedAt) { this.resolvedAt = resolvedAt; }
     public String getResolutionReason() { return resolutionReason; }
     public void setResolutionReason(String resolutionReason) { this.resolutionReason = resolutionReason; }
+    public SeqNoPrimaryTerm getSeqNoPrimaryTerm() { return seqNoPrimaryTerm; }
     public String getModelUsed() { return modelUsed; }
     public void setModelUsed(String modelUsed) { this.modelUsed = modelUsed; }
 }
