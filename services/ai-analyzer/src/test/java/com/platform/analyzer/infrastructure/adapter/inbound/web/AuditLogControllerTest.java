@@ -22,7 +22,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Unit tests for {@link AuditLogController}.
  * Uses @WebMvcTest to test the web layer in isolation with mocked port.
- * Requirements: 2.1, 2.4, 2.5, 2.7, 2.8
  */
 @WebMvcTest(AuditLogController.class)
 class AuditLogControllerTest {

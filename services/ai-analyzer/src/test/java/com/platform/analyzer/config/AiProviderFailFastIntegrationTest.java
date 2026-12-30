@@ -2,7 +2,6 @@ package com.platform.analyzer.config;
 
 import com.platform.analyzer.infrastructure.config.bean.AiProviderValidator;
 import com.platform.analyzer.infrastructure.config.properties.PlatformProperties;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -12,10 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Integration tests verifying fail-fast startup when platform.ai.provider is invalid.
- * Feature: dynamic-ai-provider-routing.
- * Validates: Requirements 1.5, 4.1, 4.2.
  */
-@Tag("Feature: dynamic-ai-provider-routing")
 class AiProviderFailFastIntegrationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()

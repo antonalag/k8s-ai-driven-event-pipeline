@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────
-# Security Compliance Audit Script — Phase 14 / Task 7.2
+# Security Compliance Audit Script
 #
 # Validates container security hardening across all platform services.
 #
@@ -12,7 +12,8 @@
 #   ./deployments/security-audit.sh              # Full audit (static + runtime)
 #   ./deployments/security-audit.sh --static-only  # Static checks only
 #
-# Validates Requirements: 6.1, 6.2, 6.3, 6.5, 6.6, 6.7, 6.8
+# Checks: image digest pinning, no-new-privileges, read-only filesystems, no Docker socket or host
+# root mounts, memory limits, non-root execution, and the observability overlay.
 #
 # Exit codes:
 #   0 — All executed checks passed
@@ -60,7 +61,7 @@ header() {
 # STATIC ANALYSIS — Can run without Docker
 # ──────────────────────────────────────────────────────────────────────────────
 
-header "1. SHA-256 Image Pinning Audit (Req 6.8)"
+header "1. SHA-256 Image Pinning Audit"
 
 # Check all Dockerfiles
 DOCKERFILES=(
@@ -106,7 +107,7 @@ fi
 
 # ──────────────────────────────────────────────────────────────────────────────
 
-header "2. no-new-privileges Security Option (Req 6.7)"
+header "2. no-new-privileges Security Option"
 
 COMPOSE_GLOBAL="$REPO_ROOT/deployments/docker-compose.yaml"
 
@@ -137,7 +138,7 @@ fi
 
 # ──────────────────────────────────────────────────────────────────────────────
 
-header "3. Read-Only Filesystem (Req 6.6)"
+header "3. Read-Only Filesystem"
 
 for svc in "${APP_SERVICES[@]}"; do
   svc_block=$(sed -n "/^  ${svc}:/,/^  [a-z]/p" "$COMPOSE_GLOBAL")
@@ -154,7 +155,7 @@ done
 
 # ──────────────────────────────────────────────────────────────────────────────
 
-header "4. No Docker Socket or Host Root Mounts (Req 6.3)"
+header "4. No Docker Socket or Host Root Mounts"
 
 DANGEROUS_FOUND=0
 
@@ -182,7 +183,7 @@ fi
 
 # ──────────────────────────────────────────────────────────────────────────────
 
-header "5. Memory Limits (Req 6.5)"
+header "5. Memory Limits"
 
 # Expected memory limits
 declare -A EXPECTED_MEM
@@ -212,7 +213,7 @@ fi
 
 # ──────────────────────────────────────────────────────────────────────────────
 
-header "6. Non-Root USER Directive in Dockerfiles (Req 6.1, 6.2)"
+header "6. Non-Root USER Directive in Dockerfiles"
 
 echo "  Checking ui/Dockerfile for USER directive..."
 if grep -qE '^USER\s+nginx' "$REPO_ROOT/ui/Dockerfile"; then
@@ -230,7 +231,7 @@ fi
 
 # ──────────────────────────────────────────────────────────────────────────────
 
-header "10. Observability Overlay (static) — Prometheus and Grafana (pipeline-observability 20.3)"
+header "10. Observability Overlay (static) — Prometheus and Grafana"
 
 COMPOSE_OBS="$REPO_ROOT/deployments/docker-compose.observability.yaml"
 OBS_SERVICES=("prometheus" "grafana")
@@ -315,7 +316,7 @@ else
     fail "prometheus.yml — rule_files does not load /etc/prometheus/rules/*.yml"
   fi
   if grep -qE '^\s*alerting:|^\s*alertmanagers:' "$PROM_CFG" || grep -qiE '^\s{2}alertmanager:' "$COMPOSE_OBS"; then
-    fail "an Alertmanager configuration or service exists (out of scope until Phase 21)"
+    fail "an Alertmanager configuration or service exists (no Alertmanager is part of the platform)"
   else
     pass "no Alertmanager configuration or service"
   fi
@@ -367,7 +368,7 @@ else
 
       # ── Non-root execution verification ──────────────────────────────────
 
-      header "7. Runtime: Non-Root Execution (Req 6.1, 6.2)"
+      header "7. Runtime: Non-Root Execution"
 
       if [ "$UI_RUNNING" = "true" ]; then
         UI_USER=$(docker exec observability-ui whoami 2>/dev/null || echo "UNKNOWN")
@@ -393,7 +394,7 @@ else
 
       # ── Read-only filesystem verification ────────────────────────────────
 
-      header "8. Runtime: Read-Only Filesystem (Req 6.6)"
+      header "8. Runtime: Read-Only Filesystem"
 
       if [ "$UI_RUNNING" = "true" ]; then
         # Root write should FAIL
@@ -444,7 +445,7 @@ else
 
       # ── Memory limits verification ──────────────────────────────────────
 
-      header "9. Runtime: Memory Limits Verification (Req 6.5)"
+      header "9. Runtime: Memory Limits Verification"
 
       if [ "$UI_RUNNING" = "true" ]; then
         UI_MEM=$(docker inspect --format='{{.HostConfig.Memory}}' observability-ui 2>/dev/null || echo "0")
@@ -477,7 +478,7 @@ if [ "$STATIC_ONLY" != "--static-only" ] && command -v docker &>/dev/null; then
   PROM_RUNNING=$(docker inspect --format='{{.State.Running}}' prometheus 2>/dev/null || echo "false")
   GRAF_RUNNING=$(docker inspect --format='{{.State.Running}}' grafana 2>/dev/null || echo "false")
   if [ "$PROM_RUNNING" = "true" ] || [ "$GRAF_RUNNING" = "true" ]; then
-    header "11. Runtime: Observability Overlay (pipeline-observability 20.3)"
+    header "11. Runtime: Observability Overlay"
     if [ "$PROM_RUNNING" = "true" ]; then
       [ "$(docker inspect --format='{{.Config.User}}' prometheus)" = "65534:65534" ] \
         && pass "prometheus runs as 65534:65534 (nobody)" || fail "prometheus user is not 65534:65534"

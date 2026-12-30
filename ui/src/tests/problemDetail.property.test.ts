@@ -4,10 +4,8 @@ import type { ProblemDetail } from '../types/api';
 import { parseProblemDetail } from '../api/parseProblemDetail';
 
 /**
- * Feature: ui-observability-dashboard
- * Property 1: ProblemDetail RFC 7807 parsing round-trip
+ * ProblemDetail RFC 7807 parsing round-trip
  *
- * **Validates: Requirements 9.5**
  *
  * For any valid ProblemDetail object with arbitrary combinations of optional
  * fields (type, title, status, detail, instance), serializing it to JSON and

@@ -10,8 +10,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Property 5 (replaces the version of e2e-validation-diagnostic-calibration that derived the id from the clock):
- * the document id is {podName}-{epoch milliseconds of the supplied analyzedAt}, and the document carries
+ * The document id is {podName}-{epoch milliseconds of the supplied analyzedAt}, and the document carries
  * exactly the supplied analyzedAt. No clock is involved.
  */
 class AiAnalysisDocumentIdPropertyTest {

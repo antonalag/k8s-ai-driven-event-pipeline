@@ -12,7 +12,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("Persistence exceptions and results (tasks 2.2 and 2.3)")
+@DisplayName("Persistence exceptions and results")
 class PersistenceExceptionsTest {
 
     @Test

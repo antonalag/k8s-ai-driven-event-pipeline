@@ -24,8 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Since a live Kubernetes cluster is not available in CI, this test validates:
  * 1. Chaos manifests are structurally correct (namespace, labels, images, policies)
  * 2. Simulated chaos-typed events pass the consumer routing filter (Failed/Pending status)
- *
- * Validates: Requirements 2.3, 3.4, 4.2
  */
 @DisplayName("Chaos Event Detection Integration Tests")
 class ChaosEventDetectionIntegrationTest {
@@ -209,7 +207,7 @@ class ChaosEventDetectionIntegrationTest {
     class SimulatedEventDetectionTests {
 
         @Test
-        @DisplayName("CrashLoopBackOff event (Failed status) passes consumer filter (Req 2.3)")
+        @DisplayName("CrashLoopBackOff event (Failed status) passes consumer filter")
         void crashloopEventPassesFilter() {
             KubernetesEvent event = new KubernetesEvent(
                     "chaos-crashloop-pod",
@@ -224,7 +222,7 @@ class ChaosEventDetectionIntegrationTest {
         }
 
         @Test
-        @DisplayName("OOMKilled event (Failed status) passes consumer filter (Req 3.4)")
+        @DisplayName("OOMKilled event (Failed status) passes consumer filter")
         void oomkilledEventPassesFilter() {
             KubernetesEvent event = new KubernetesEvent(
                     "chaos-oomkilled-pod",
@@ -239,7 +237,7 @@ class ChaosEventDetectionIntegrationTest {
         }
 
         @Test
-        @DisplayName("ImagePullBackOff event (Pending status) passes consumer filter (Req 4.2)")
+        @DisplayName("ImagePullBackOff event (Pending status) passes consumer filter")
         void imagepullEventPassesPendingFilter() {
             KubernetesEvent event = new KubernetesEvent(
                     "chaos-imagepull-pod",
@@ -254,7 +252,7 @@ class ChaosEventDetectionIntegrationTest {
         }
 
         @Test
-        @DisplayName("ImagePullBackOff event (Failed status) also passes consumer filter (Req 4.2)")
+        @DisplayName("ImagePullBackOff event (Failed status) also passes consumer filter")
         void imagepullEventPassesFailedFilter() {
             KubernetesEvent event = new KubernetesEvent(
                     "chaos-imagepull-pod",

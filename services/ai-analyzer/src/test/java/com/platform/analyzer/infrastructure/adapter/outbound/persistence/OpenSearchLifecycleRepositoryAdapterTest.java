@@ -42,7 +42,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Tasks 4.3–4.4 (unit level): decision logic and exact counts of reads and writes in every branch, including the
+ * Decision logic and exact counts of reads and writes in every branch, including the
  * failures that must NOT trigger a re-read. The behavior against the real server (real version conflicts, real
  * concurrency) is in {@code OpenSearchLifecycleRepositoryAdapterIT}.
  */
@@ -105,14 +105,14 @@ class OpenSearchLifecycleRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("S17: a document with null status is PENDING")
+    @DisplayName("a document with null status is PENDING")
     void nullStatusIsPending() {
         when(repository.findById(ID)).thenReturn(Optional.of(doc(null)));
         assertThat(adapter.updateStatus(ID, AnalysisStatus.REMEDIATED, T1, "r").outcome()).isEqualTo(LifecycleUpdateOutcome.APPLIED);
     }
 
     @Test
-    @DisplayName("S9: a missing document returns TARGET_NOT_FOUND and nothing is written")
+    @DisplayName("a missing document returns TARGET_NOT_FOUND and nothing is written")
     void missingDocument() {
         when(repository.findById(ID)).thenReturn(Optional.empty());
 
@@ -122,7 +122,7 @@ class OpenSearchLifecycleRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("S11: same terminal status -> ALREADY_APPLIED; other terminal -> REJECTED_TERMINAL; neither writes")
+    @DisplayName("same terminal status -> ALREADY_APPLIED; other terminal -> REJECTED_TERMINAL; neither writes")
     void terminalStatusesAreNotWritten() {
         when(repository.findById(ID)).thenReturn(Optional.of(doc("DISMISSED")));
 
@@ -202,7 +202,7 @@ class OpenSearchLifecycleRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("S8: a second conflict is a transient failure; at most two reads and two writes")
+    @DisplayName("a second conflict is a transient failure; at most two reads and two writes")
     void secondConflictIsTransient() {
         OptimisticLockingFailureException conflict = new OptimisticLockingFailureException("conflict");
         when(repository.findById(ID)).thenAnswer(fresh("PENDING"));
@@ -224,10 +224,10 @@ class OpenSearchLifecycleRepositoryAdapterTest {
         assertThat(adapter.updateStatus(ID, AnalysisStatus.DISMISSED, T1, "r")).isEqualTo(LifecycleUpdateResult.targetNotFound());
     }
 
-    // ── updateStatus: failures that must NOT re-read or repeat the write (S27) ─
+    // ── updateStatus: failures that must NOT re-read or repeat the write ──────
 
     @Test
-    @DisplayName("S27: I/O, 429, 5xx, access denied and permanent failures on the write: one read, one write, typed, no re-read")
+    @DisplayName("I/O, 429, 5xx, access denied and permanent failures on the write: one read, one write, typed, no re-read")
     void writeFailuresAreSingleAttempt() {
         record Case(RuntimeException failure, Class<? extends RuntimeException> expected) { }
         List<Case> cases = List.of(
@@ -262,7 +262,7 @@ class OpenSearchLifecycleRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("H-15 on the write: the translator's NullPointerException is transient, kept as cause, one write")
+    @DisplayName("Client translation failure on the write: the translator's NullPointerException is transient, kept as cause, one write")
     void clientTranslationFailureOnWrite() {
         NullPointerException npe = new NullPointerException("status() is null");
         npe.setStackTrace(new StackTraceElement[]{new StackTraceElement(

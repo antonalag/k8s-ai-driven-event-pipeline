@@ -40,7 +40,7 @@ public record PersistableAnalysis(AiAnalysis analysis, Instant analyzedAt, Insta
         return new PersistableAnalysis(analysis, event.analyzedAt(), event.sourceEventTimestamp());
     }
 
-    /** Route L: locally generated record; there is no source event, so its timestamp is {@code null}. */
+    /** Record generated locally by the remediation flow (HEALTHY verdict); there is no source event, so its timestamp is {@code null}. */
     public static PersistableAnalysis local(AiAnalysis analysis, Instant analyzedAt) {
         return new PersistableAnalysis(analysis, analyzedAt, null);
     }

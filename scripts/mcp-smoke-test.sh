@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────
-# Phase 15 — MCP Server Docker Compose Smoke Test
+# MCP Server Docker Compose Smoke Test
 #
 # Validates the docker-compose.yaml configuration contains the expected
 # MCP Server service definitions, dependency chains, security hardening,
@@ -43,7 +43,7 @@ info() {
 
 # ─── Pre-flight checks ───────────────────────────────────────────────────────
 echo "═══════════════════════════════════════════════════════════════════════════"
-echo "  Phase 15 — MCP Server Docker Compose Smoke Test"
+echo "  MCP Server Docker Compose Smoke Test"
 echo "═══════════════════════════════════════════════════════════════════════════"
 echo ""
 

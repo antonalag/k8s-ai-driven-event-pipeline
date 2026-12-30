@@ -17,13 +17,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Property-based test verifying structured log format invariants.
  *
- * Property 6: Structured log format invariant
+ * Structured log format invariant
  * All pipeline log entries emitted by StructuredPipelineTracer are parseable as valid JSON
  * with timestamp, level, and correlationId as first-class fields.
- *
- * Validates: Requirements 7.5
  */
-@Tag("Feature: e2e-validation-diagnostic-calibration, Property 6: Structured log format invariant")
+@Label("Structured log format invariant")
 class StructuredPipelineTracerPropertyTest {
 
     private static final ObjectMapper objectMapper = new ObjectMapper();
@@ -36,7 +34,7 @@ class StructuredPipelineTracerPropertyTest {
 
     private final StructuredPipelineTracer tracer = new StructuredPipelineTracer();
 
-    // ─── Property 6a: logCycleStart produces valid JSON with required fields ─────
+    // ─── logCycleStart produces valid JSON with required fields ─────
 
     @Property(tries = 100)
     void logCycleStartEmitsValidJsonWithRequiredFields(
@@ -59,7 +57,7 @@ class StructuredPipelineTracerPropertyTest {
         assertJsonStructureWithFields(expectedJson, "timestamp", "level", "correlationId", "event");
     }
 
-    // ─── Property 6b: logToolResult produces valid JSON with required fields ─────
+    // ─── logToolResult produces valid JSON with required fields ─────
 
     @Property(tries = 100)
     void logToolResultEmitsValidJsonWithRequiredFields(
@@ -77,7 +75,7 @@ class StructuredPipelineTracerPropertyTest {
         assertJsonStructureWithFields(expectedJson, "timestamp", "level", "correlationId", "event", "toolName");
     }
 
-    // ─── Property 6c: logCycleComplete produces valid JSON with required fields ──
+    // ─── logCycleComplete produces valid JSON with required fields ──
 
     @Property(tries = 100)
     void logCycleCompleteEmitsValidJsonWithRequiredFields(
@@ -97,7 +95,7 @@ class StructuredPipelineTracerPropertyTest {
         assertJsonStructureWithFields(expectedJson, "timestamp", "level", "correlationId", "event", "verdict");
     }
 
-    // ─── Property 6d: logThresholdExceeded produces valid JSON with WARN level ───
+    // ─── logThresholdExceeded produces valid JSON with WARN level ───
 
     @Property(tries = 100)
     void logThresholdExceededEmitsValidJsonWithWarnLevel(
@@ -114,7 +112,7 @@ class StructuredPipelineTracerPropertyTest {
         assertThat(node.get("level").asText()).isEqualTo("WARN");
     }
 
-    // ─── Property 6e: All log entries have non-empty correlationId ───────────────
+    // ─── All log entries have non-empty correlationId ───────────────
 
     @Property(tries = 100)
     void allLogEntriesHaveNonEmptyCorrelationId(

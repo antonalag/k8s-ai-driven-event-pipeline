@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Binds the three Resilience4j circuit-breaker registries to Micrometer (pipeline-observability 20.2.6, D10/D17):
+ * Binds the three Resilience4j circuit-breaker registries to Micrometer:
  * one {@link TaggedCircuitBreakerMetrics} per registry, each injected with an explicit {@link Qualifier}. Spring Boot
  * binds {@link MeterBinder} beans to the meter registry exactly once; no Resilience4j Spring Boot starter is used.
  * Meters: {@code resilience4j.circuitbreaker.*} with tags {@code name}, {@code state} and {@code kind} only.

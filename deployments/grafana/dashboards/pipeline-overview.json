@@ -24,7 +24,7 @@
       "id": 1,
       "title": "Event throughput (received / processed / discarded)",
       "type": "timeseries",
-      "description": "Deliveries per second by stage. received counts deliveries of k8s-pod-events including redeliveries, not unique events. processed is incremented after the synchronous hand-off of a verdict (publish() returned); it does NOT mean the broker acknowledged the record (TD-1). discarded excludes deliveries that end with an exception not handled by PodEventConsumer (known gap).",
+      "description": "Deliveries per second by stage. received counts deliveries of k8s-pod-events including redeliveries, not unique events. processed is incremented after the synchronous hand-off of a verdict (publish() returned); it does NOT mean the broker acknowledged the record, and an asynchronous send failure reported later is not reflected here. discarded excludes deliveries that end with an exception not handled by PodEventConsumer (known gap).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -242,7 +242,7 @@
       "id": 6,
       "title": "Hand-off failures (1h)",
       "type": "stat",
-      "description": "Synchronous failures of a messaging-port call in the last hour. Does not detect asynchronous broker failures (TD-1): a record accepted by the producer and lost later is not counted.",
+      "description": "Synchronous failures of a messaging-port call in the last hour. An asynchronous Kafka send failure, reported after the call returned, is not propagated or counted: a record accepted by the producer and lost later is not included.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -283,9 +283,9 @@
     },
     {
       "id": 7,
-      "title": "Route L persistence failures (1h)",
+      "title": "HEALTHY verdict persistence failures (1h)",
       "type": "stat",
-      "description": "Failures to persist the HEALTHY verdict after a successful remediation, by failure class. No automatic or manual recovery exists (KL-1): this panel only makes the failure visible.",
+      "description": "Failures to persist the HEALTHY verdict after a successful remediation, by failure class. Nothing recreates a missing document, either automatically or through a defined manual procedure; this panel only makes the failure visible.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

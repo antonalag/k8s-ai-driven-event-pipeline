@@ -3,15 +3,13 @@ import * as fc from 'fast-check';
 import { isPinnedVersion } from './version-validator';
 
 /**
- * Property 2: Version pinning validator correctness
+ * Version pinning validator correctness
  *
  * For any version string in a package.json dependency entry, the version pinning
  * validator SHALL classify it as "pinned" if and only if it contains no range
  * operators (^, ~, >=, <=, >, <, ||, " - ", *, x), and as "ranged" otherwise.
- *
- * **Validates: Requirements 10.3**
  */
-describe('Feature: ui-observability-dashboard, Property 2: Version pinning validator correctness', () => {
+describe('Version pinning validator correctness', () => {
   /**
    * Arbitrary: generates valid pinned semver version strings (exact versions).
    * Format: MAJOR.MINOR.PATCH with optional prerelease and build metadata.

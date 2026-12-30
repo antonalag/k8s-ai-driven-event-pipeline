@@ -14,18 +14,15 @@ import static org.mockito.Mockito.*;
 
 /**
  * Property-based tests for query exclusion of dismissed/remediated analyses.
- * Feature: analysis-dismissal
  *
- * Property 6: Query Excludes Dismissed and Remediated Analyses
+ * Query Excludes Dismissed and Remediated Analyses
  * For any set of documents with mixed statuses, query returns only active documents
  * (non-DISMISSED, non-REMEDIATED, and non-excluded verdicts).
- *
- * Validates: Requirements 7.2
  */
 class AnalysisQueryFilterProperties {
 
     @Property(tries = 100)
-    @Label("Feature: analysis-dismissal, Property 6: Query excludes dismissed and remediated analyses")
+    @Label("Query excludes dismissed and remediated analyses")
     void findAllNeverReturnsDismissedOrRemediatedDocuments(
             @ForAll @IntRange(min = 0, max = 20) int pendingCount,
             @ForAll @IntRange(min = 0, max = 20) int dismissedCount,

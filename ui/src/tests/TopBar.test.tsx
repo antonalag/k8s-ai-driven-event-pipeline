@@ -4,7 +4,6 @@ import TopBar from '../components/TopBar';
 
 /**
  * Unit tests for TopBar component.
- * Validates: Requirements 4.2, 4.3, 4.5, 4.6
  */
 
 const defaultBreadcrumbs = [
@@ -18,7 +17,7 @@ afterEach(() => {
 });
 
 describe('TopBar component', () => {
-  describe('Breadcrumbs with chevron separators (Requirement 4.2)', () => {
+  describe('Breadcrumbs with chevron separators', () => {
     it('renders all breadcrumb labels', () => {
       const { container } = render(<TopBar breadcrumbs={defaultBreadcrumbs} />);
 
@@ -68,7 +67,7 @@ describe('TopBar component', () => {
     });
   });
 
-  describe('LIVE CONNECTION indicator (Requirement 4.3)', () => {
+  describe('LIVE CONNECTION indicator', () => {
     it('renders "LIVE CONNECTION" text', () => {
       const { container } = render(<TopBar breadcrumbs={defaultBreadcrumbs} />);
 
@@ -92,7 +91,7 @@ describe('TopBar component', () => {
     });
   });
 
-  describe('Header structure (Requirement 4.5)', () => {
+  describe('Header structure', () => {
     it('renders as a header element with sticky positioning', () => {
       const { container } = render(<TopBar breadcrumbs={defaultBreadcrumbs} />);
 
@@ -103,7 +102,7 @@ describe('TopBar component', () => {
     });
   });
 
-  describe('No dead links (Requirement 4.6)', () => {
+  describe('No dead links', () => {
     it('does NOT render any <a href="#"> dead links', () => {
       const { container } = render(<TopBar breadcrumbs={defaultBreadcrumbs} />);
 

@@ -40,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * Task 5.5 (closes V7; scenarios S15, S20, S21) against REAL OpenSearch servers, through the PRODUCTION adapters and
+ * Failure families against REAL OpenSearch servers, through the PRODUCTION adapters and
  * classifier. Reuses what earlier tests already prove and adds what was still open:
  * <ul>
  *   <li>already covered, not repeated: real 403 {@code cluster_block_exception} through the create adapter
@@ -55,7 +55,7 @@ import static org.mockito.Mockito.mock;
  */
 @Tag("integration")
 @Testcontainers
-@DisplayName("Failure families against real OpenSearch servers (task 5.5)")
+@DisplayName("Failure families against real OpenSearch servers")
 class OpenSearchFailureFamiliesIT {
 
     private static final String ADMIN_PASSWORD = "Tc7!kQ2#vLm9xZp";
@@ -105,7 +105,7 @@ class OpenSearchFailureFamiliesIT {
     // ── real 400 mapping error through the create adapter ─────────────────────
 
     @Test
-    @DisplayName("S15: a real 400 (document does not fit the index mapping) is a PERMANENT failure of the create adapter, not access denied, not transient")
+    @DisplayName("a real 400 (document does not fit the index mapping) is a PERMANENT failure of the create adapter, not access denied, not transient")
     void mappingErrorIsPermanent() throws Exception {
         // an index whose mapping is incompatible with the service's document: verdict is numeric
         raw("DELETE", plainUri() + "/ai-analysis-reports", null, null, null);
@@ -122,7 +122,6 @@ class OpenSearchFailureFamiliesIT {
                     .isNotInstanceOf(PersistenceAccessDeniedException.class)
                     .satisfies(e -> {
                         OpenSearchFailureClassifier.Classification c = OpenSearchFailureClassifier.classify(e.getCause());
-                        System.out.println("EVIDENCE 5.5 real 400 -> " + c);
                         assertThat(c.kind()).isEqualTo(OpenSearchFailureClassifier.Kind.PERMANENT);
                         assertThat(c.httpStatus()).isEqualTo(400);
                         assertThat(c.errorType()).isNotBlank();
@@ -134,7 +133,7 @@ class OpenSearchFailureFamiliesIT {
     // ── real write block through the lifecycle adapter ────────────────────────
 
     @Test
-    @DisplayName("S20: a real write block (403 cluster_block_exception) on the LIFECYCLE adapter is transient, applies nothing, and the same update succeeds once the block is lifted")
+    @DisplayName("a real write block (403 cluster_block_exception) on the LIFECYCLE adapter is transient, applies nothing, and the same update succeeds once the block is lifted")
     void lifecycleWriteBlockIsTransient() throws Exception {
         raw("DELETE", plainUri() + "/ai-analysis-reports", null, null, null);
         OpenSearchClientTestSupport.runner(plainUri(), null, null, false)
@@ -176,7 +175,7 @@ class OpenSearchFailureFamiliesIT {
     // ── the real security plugin through the create adapter ────────────────────
 
     @Test
-    @DisplayName("S21: the real security plugin's 401 (bad credentials) and 403 (user without permissions) are PERMANENT PersistenceAccessDeniedException; one ERROR marker each; no credentials and no response body in the log; a valid administrator succeeds")
+    @DisplayName("the real security plugin's 401 (bad credentials) and 403 (user without permissions) are PERMANENT PersistenceAccessDeniedException; one ERROR marker each; no credentials and no response body in the log; a valid administrator succeeds")
     void securityPluginFailuresAreAccessDenied() throws Exception {
         assertThat(raw("PUT", securedUri() + "/_plugins/_security/api/internalusers/" + LIMITED_USER, "admin", ADMIN_PASSWORD,
                 "{\"password\":\"" + LIMITED_PASSWORD + "\"}")).startsWith("201|");

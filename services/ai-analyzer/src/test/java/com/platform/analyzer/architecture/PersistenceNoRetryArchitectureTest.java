@@ -13,10 +13,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
- * Task 3.9 (requirement 8, S18): no internal retry or waiting in the persistence adapters, the storage listener and the
+ * No internal retry or waiting in the persistence adapters, the storage listener and the
  * remediation orchestrator. Retry policy belongs to the message-consumption mechanism.
  */
-@DisplayName("No internal retries (task 3.9)")
+@DisplayName("No internal retries")
 class PersistenceNoRetryArchitectureTest {
 
     private static final String PERSISTENCE = "com.platform.analyzer.infrastructure.adapter.outbound.persistence..";

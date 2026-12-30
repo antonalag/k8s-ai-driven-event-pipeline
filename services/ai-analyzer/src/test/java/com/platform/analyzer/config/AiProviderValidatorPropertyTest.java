@@ -4,7 +4,6 @@ import com.platform.analyzer.infrastructure.config.bean.AiProviderValidator;
 import com.platform.analyzer.infrastructure.config.properties.PlatformProperties;
 import net.jqwik.api.*;
 import net.jqwik.api.constraints.StringLength;
-import org.junit.jupiter.api.Tag;
 
 import java.util.Set;
 
@@ -13,9 +12,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Property-based tests for AiProviderValidator fail-fast behavior.
- * Feature: dynamic-ai-provider-routing, Property 2: Fail-fast rejection of invalid provider values.
+ * Fail-fast rejection of invalid provider values.
  */
-@Tag("Feature: dynamic-ai-provider-routing, Property 2: Fail-fast rejection of invalid provider values")
+@Label("Fail-fast rejection of invalid provider values")
 class AiProviderValidatorPropertyTest {
 
     private static final Set<String> VALID_PROVIDERS = Set.of("ollama", "byok");

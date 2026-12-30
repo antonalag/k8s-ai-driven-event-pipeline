@@ -112,37 +112,37 @@ docker compose $OBS down
 docker compose $OBS down -v --remove-orphans
 ```
 
-Behavior verified in an isolated project (`evidence.md` §25.8):
+Behavior verified in an isolated Compose project:
 
 - `down` without `--profile observability` leaves `prometheus` and `grafana` running.
 - `make down` (`down -v --remove-orphans` on the main file only) removes the two containers as orphans but **keeps** `prometheus-data` and `grafana-data`; remove them with the last command above.
 
 ### Dashboard
 
-Grafana provisions the datasource `Prometheus` (uid `prometheus`) and the dashboard `Pipeline Observability` (`pipeline-overview.json`). The panels follow the metrics contract `docs/contracts/pipeline-metrics.v1.yaml` (1.1.0). Reading notes:
+Grafana provisions the datasource `Prometheus` (uid `prometheus`) and the dashboard `Pipeline Observability` (`pipeline-overview.json`). The panels follow the metrics contract `docs/contracts/pipeline-metrics.v1.yaml`. Reading notes:
 
 - AI latency percentiles are `NaN` when the window has no samples, and are not resolved above 60 s (no AI timeout exists).
-- `processed` means the verdict hand-off returned; it is not a broker acknowledgement (TD-1).
+- `processed` means the verdict hand-off returned; it is not a broker acknowledgement, and an asynchronous send failure reported later is not reflected.
 - Consumer lag is observed by the ai-analyzer client, not by the broker. It appears only after the 60 s metrics refresh, and the absence of a series is not zero lag.
 
 ### Alert rules
 
-`deployments/prometheus/rules/pipeline-alerts.yml` defines four alerts, evaluated every 15 s by Prometheus and visible through its API (`/api/v1/rules`, `/api/v1/alerts`) and UI (`/rules`, `/alerts`; the UI is not published to the host). The four rules are also listed, read-only, in Grafana (Alerting → Alert rules) through the provisioned Prometheus datasource: they are data-source-managed rules, so Grafana only displays them and neither manages nor evaluates them. While they are inactive, the `{{ $labels.* }}` templates of their annotations appear unrendered. No Grafana alert panel was added. **No Alertmanager and no notification delivery exist** (Phase 21): the alerts only change state.
+`deployments/prometheus/rules/pipeline-alerts.yml` defines four alerts, evaluated every 15 s by Prometheus and visible through its API (`/api/v1/rules`, `/api/v1/alerts`) and UI (`/rules`, `/alerts`; the UI is not published to the host). The four rules are also listed, read-only, in Grafana (Alerting → Alert rules) through the provisioned Prometheus datasource: they are data-source-managed rules, so Grafana only displays them and neither manages nor evaluates them. While they are inactive, the `{{ $labels.* }}` templates of their annotations appear unrendered. No Grafana alert panel was added. **No Alertmanager and no notification delivery exist**: the alerts only change state.
 
 | Alert | Expression | `for` | Severity |
 |-------|------------|-------|----------|
 | `CircuitBreakerOpen` | `max by (application, name) (resilience4j_circuitbreaker_state{state="open"}) == 1` | 5m | critical |
 | `AiAnalysisSlowP95` | p95 of `pipeline_ai_analysis_duration_seconds_bucket{outcome="success"}` by `provider` over 5m, `> 30` | 10m | warning |
 | `MessagingHandoffFailures` | `increase(pipeline_messaging_handoff_failures_total[15m]) > 0` | none | warning |
-| `HealthyVerdictPersistenceFailures` | `increase(pipeline_remediation_verdict_persistence_failures_total[15m]) > 0` (Route L only) | none | critical |
+| `HealthyVerdictPersistenceFailures` | `increase(pipeline_remediation_verdict_persistence_failures_total[15m]) > 0` (HEALTHY verdict persistence only) | none | critical |
 
 Known limitations:
 
 - **No alert when the series disappear.** If `ai-analyzer` or its scrape target is down, the expressions are empty and nothing fires. Absence is not "closed" and not "healthy". There is deliberately no target-availability alert.
 - **`open` to `half_open` resets the `for` period.** A breaker that is retried periodically can leave `open` before 5 minutes elapse and never fire; an idle breaker stays `open` and fires.
 - **AI latency:** only completed attempts with `outcome="success"` are measured. Calls that never return (there is no AI timeout), errors and fallbacks leave no sample; without observations the quantile is `NaN` and nothing fires. Attempts above 60 s are reported as 60.
-- **Hand-off failures are synchronous only.** Asynchronous Kafka producer failures are not detected (TD-1). Counts are per attempt; redeliveries count again.
-- **Alerts built on `increase()` resolve when the 15 minute window passes.** That is not a recovery signal. In particular, a resolved `HealthyVerdictPersistenceFailures` does not guarantee that the HEALTHY document exists (no recovery, KL-1).
+- **Hand-off failures are synchronous only.** An asynchronous Kafka send failure, reported after the call returned, is neither propagated nor counted. Counts are per attempt; redeliveries count again.
+- **Alerts built on `increase()` resolve when the 15 minute window passes.** That is not a recovery signal. In particular, a resolved `HealthyVerdictPersistenceFailures` does not guarantee that the HEALTHY document exists (nothing recreates a missing document, automatically or manually).
 
 Validation, with the pinned image and no Alertmanager:
 
@@ -152,7 +152,7 @@ D="$PWD/deployments/prometheus"
 docker run --rm --entrypoint /bin/promtool -v "$D/rules:/etc/prometheus/rules:ro" $IMG check rules /etc/prometheus/rules/pipeline-alerts.yml
 docker run --rm --entrypoint /bin/promtool -v "$D:/w:ro" -w /w/tests $IMG test rules pipeline-alerts.test.yml
 docker run --rm --entrypoint /bin/promtool -v "$D/prometheus.yml:/etc/prometheus/prometheus.yml:ro" -v "$D/rules:/etc/prometheus/rules:ro" $IMG check config /etc/prometheus/prometheus.yml
-python3 scripts/check-alert-rules-contract.py --self-test   # rules versus contract 1.1.0, with mutations
+python3 scripts/check-alert-rules-contract.py --self-test   # rules versus the contract, with mutations
 ```
 
 `rule_files` is a glob: if the `rules/` mount were missing, Prometheus would load zero rules without an error. `security-audit.sh` checks the mount and, at runtime, that four alerting rules are loaded.
@@ -160,7 +160,7 @@ python3 scripts/check-alert-rules-contract.py --self-test   # rules versus contr
 ### Static checks
 
 ```bash
-python3 scripts/check-dashboard-contract.py              # dashboard versus contract 1.1.0
+python3 scripts/check-dashboard-contract.py              # dashboard versus the contract
 python3 scripts/check-dashboard-contract.py --self-test  # plus controlled mutations that must be rejected
 docker run --rm --entrypoint /bin/promtool \
   -v "$PWD/deployments/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \

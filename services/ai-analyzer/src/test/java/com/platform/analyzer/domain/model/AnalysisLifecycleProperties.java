@@ -13,14 +13,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Property-based tests for AnalysisLifecycle entity.
- * Feature: analysis-dismissal
  */
 class AnalysisLifecycleProperties {
 
-    // ─── Property 1: Construction Invariants ─────────────────────────────────────
+    // ─── Construction Invariants ─────────────────────────────────────
 
     @Property(tries = 100)
-    @Label("Feature: analysis-dismissal, Property 1: Construction invariants")
+    @Label("Construction invariants")
     void constructionYieldsPendingWithNullResolvedFields(
             @ForAll @NotBlank String id,
             @ForAll("validAnalysis") AiAnalysis analysis) {
@@ -34,14 +33,11 @@ class AnalysisLifecycleProperties {
         assertThat(lifecycle.getAnalysis()).isSameAs(analysis);
     }
 
-    /**
-     * Validates: Requirements 1.2, 2.4, 2.5
-     */
 
-    // ─── Property 2: Dismiss State Transition ────────────────────────────────────
+    // ─── Dismiss State Transition ────────────────────────────────────
 
     @Property(tries = 100)
-    @Label("Feature: analysis-dismissal, Property 2: Dismiss state transition")
+    @Label("Dismiss state transition")
     void dismissTransitionsPendingToDismissedWithNonNullResolvedAt(
             @ForAll @NotBlank String id,
             @ForAll("validAnalysis") AiAnalysis analysis,
@@ -57,14 +53,11 @@ class AnalysisLifecycleProperties {
         assertThat(lifecycle.getResolvedAt()).isEqualTo(timestamp);
     }
 
-    /**
-     * Validates: Requirements 4.1, 4.2
-     */
 
-    // ─── Property 3: Resolution Reason Defaulting ────────────────────────────────
+    // ─── Resolution Reason Defaulting ────────────────────────────────
 
     @Property(tries = 100)
-    @Label("Feature: analysis-dismissal, Property 3: Resolution reason defaulting — null/blank defaults")
+    @Label("Resolution reason defaulting — null/blank defaults")
     void nullOrBlankReasonDefaultsToDismissedByOperator(
             @ForAll @NotBlank String id,
             @ForAll("validAnalysis") AiAnalysis analysis,
@@ -77,7 +70,7 @@ class AnalysisLifecycleProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: analysis-dismissal, Property 3: Resolution reason defaulting — explicit reason preserved")
+    @Label("Resolution reason defaulting — explicit reason preserved")
     void explicitReasonIsPreservedExactly(
             @ForAll @NotBlank String id,
             @ForAll("validAnalysis") AiAnalysis analysis,
@@ -89,9 +82,6 @@ class AnalysisLifecycleProperties {
         assertThat(lifecycle.getResolutionReason()).isEqualTo(reason);
     }
 
-    /**
-     * Validates: Requirements 4.3
-     */
 
     // ─── Providers ───────────────────────────────────────────────────────────────
 

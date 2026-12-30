@@ -20,7 +20,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.6 (R4): the real resilience configurations together with
+ * The real resilience configurations together with
  * {@link CircuitBreakerMetricsConfig}, without Kafka or OpenSearch: three registries, each with its circuit breaker,
  * {@link CircuitBreakerStateAdapter} bound to the MCP registry, three binders, no ambiguous injection.
  */

@@ -1,7 +1,6 @@
 /**
- * Feature: ui-observability-dashboard, Property 3: Severity-driven visual treatment
+ * Severity-driven visual treatment
  *
- * **Validates: Requirements 5.2, 5.3**
  *
  * For any LogEntry, the rendered severity tag has the color class corresponding to its
  * severity level (primary-fixed-dim for INFO, tertiary-fixed-dim for WARN, error for ERROR/CRIT),
@@ -28,7 +27,7 @@ const logEntryArb = fc.record({
 
 // --- Property Test ---
 
-describe('Property 3: Severity-driven visual treatment', () => {
+describe('Severity-driven visual treatment', () => {
   it('for any LogEntry, severity tag has correct color class AND highlight styling iff severity is ERROR/CRIT', () => {
     fc.assert(
       fc.property(logEntryArb, (entry: { timestamp: string; severity: LogSeverity; message: string; isStackTrace: boolean }) => {

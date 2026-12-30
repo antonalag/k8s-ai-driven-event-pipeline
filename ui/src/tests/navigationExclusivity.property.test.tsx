@@ -5,10 +5,9 @@ import { useState } from 'react';
 import type { NavItemId } from '../types/dashboard';
 import Sidebar from '../components/Sidebar';
 
-// Feature: ui-observability-dashboard, Property 1: Navigation exclusivity
+// Navigation exclusivity
 
 /**
- * **Validates: Requirements 3.4**
  *
  * For any NavItemId, when clicked, exactly one item has active state matching that ID.
  */
@@ -38,7 +37,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe('Property 1: Navigation exclusivity', () => {
+describe('Navigation exclusivity', () => {
   it('for any NavItemId, when clicked, exactly one item has active state matching that ID', () => {
     fc.assert(
       fc.property(navItemIdArb, (clickedId: NavItemId) => {

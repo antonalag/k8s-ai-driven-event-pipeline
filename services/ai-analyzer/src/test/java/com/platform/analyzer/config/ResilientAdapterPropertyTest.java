@@ -14,7 +14,6 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import net.jqwik.api.*;
-import org.junit.jupiter.api.Tag;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Duration;
@@ -26,9 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Property-based tests for the ResilientAiLanguageModelAdapter decorator.
- * Feature: pipeline-resilience
  */
-@Tag("Feature: pipeline-resilience")
 class ResilientAdapterPropertyTest {
 
     // ─── Generators ──────────────────────────────────────────────────────────────
@@ -89,11 +86,10 @@ class ResilientAdapterPropertyTest {
         return cb;
     }
 
-    // ─── Property 1: Fallback structural correctness ─────────────────────────────
+    // ─── Fallback structural correctness ─────────────────────────────
 
     /**
-     * Property 1: Fallback structural correctness
-     * Validates: Requirements 5.1, 5.2, 5.3, 5.4, 5.5, 5.6
+     * Fallback structural correctness
      *
      * For any valid KubernetesEvent, buildDegradedAnalysis() produces an AiAnalysis
      * where all fields satisfy the degraded contract invariants.
@@ -127,11 +123,10 @@ class ResilientAdapterPropertyTest {
         assertThat(result.recommendedActions()).isNotNull();
     }
 
-    // ─── Property 2: Exception classification — failures are recorded ────────────
+    // ─── Exception classification — failures are recorded ────────────
 
     /**
-     * Property 2: Exception classification — failures are recorded
-     * Validates: Requirements 1.8, 3.1, 3.2, 4.2
+     * Exception classification — failures are recorded
      *
      * For any invocation throwing AiAnalysisException or ResourceAccessException,
      * the decorator returns a degraded AiAnalysis instead of propagating.
@@ -174,11 +169,10 @@ class ResilientAdapterPropertyTest {
         assertThat(result.namespace()).isEqualTo(event.namespace());
     }
 
-    // ─── Property 3: Non-matching exceptions propagate unchanged ─────────────────
+    // ─── Non-matching exceptions propagate unchanged ─────────────────
 
     /**
-     * Property 3: Non-matching exceptions propagate unchanged
-     * Validates: Requirements 3.3
+     * Non-matching exceptions propagate unchanged
      *
      * For any exception that is NOT AiAnalysisException nor ResourceAccessException,
      * the decorator propagates it unchanged.
@@ -200,11 +194,10 @@ class ResilientAdapterPropertyTest {
                 .isSameAs(originalEx);
     }
 
-    // ─── Property 6: OPEN state bypasses delegate ────────────────────────────────
+    // ─── OPEN state bypasses delegate ────────────────────────────────
 
     /**
-     * Property 6: OPEN state bypasses delegate
-     * Validates: Requirements 1.3
+     * OPEN state bypasses delegate
      *
      * While CB is OPEN, the delegate is never invoked and a degraded analysis is returned.
      */
@@ -228,11 +221,10 @@ class ResilientAdapterPropertyTest {
         assertThat(result.podName()).isEqualTo(event.podName());
     }
 
-    // ─── Property 7: CallNotPermittedException translated ────────────────────────
+    // ─── CallNotPermittedException translated ────────────────────────
 
     /**
-     * Property 7: Resilience4j exceptions are translated to domain exceptions
-     * Validates: Requirements 6.5
+     * Resilience4j exceptions are translated to domain exceptions
      *
      * CallNotPermittedException never escapes the decorator — always returns fallback.
      */
@@ -254,11 +246,10 @@ class ResilientAdapterPropertyTest {
         assertThat(result.verdict()).isEqualTo("DEGRADED");
     }
 
-    // ─── Property 8: CLOSED state passthrough with success recording ─────────────
+    // ─── CLOSED state passthrough with success recording ─────────────
 
     /**
-     * Property 8: CLOSED state passthrough with success recording
-     * Validates: Requirements 1.1, 3.4
+     * CLOSED state passthrough with success recording
      *
      * In CLOSED state, the delegate's result is returned unchanged.
      */

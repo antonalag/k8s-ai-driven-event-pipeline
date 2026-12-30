@@ -21,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.6 (R2): each registry is bound exactly once. The original criterion (one successful AI
+ * Each registry is bound exactly once. The original criterion (one successful AI
  * call yields one {@code calls{name=aiLanguageModel,kind=successful}} timer with {@code count()} 1 and 48 meters) is
  * kept, and reinforced by observing meter additions and removals from before the binders run. Two negative controls
  * show what each check detects: a re-binding of the same binder (remove-then-register of the same ids) passes the

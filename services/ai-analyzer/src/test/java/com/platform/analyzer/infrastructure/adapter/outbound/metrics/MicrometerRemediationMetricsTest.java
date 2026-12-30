@@ -15,7 +15,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
-/** pipeline-observability 20.2.1: {@link MicrometerRemediationMetrics} on a {@code SimpleMeterRegistry}. */
+/** {@link MicrometerRemediationMetrics} on a {@code SimpleMeterRegistry}. */
 class MicrometerRemediationMetricsTest {
 
     private static final List<String> ACTIONS =

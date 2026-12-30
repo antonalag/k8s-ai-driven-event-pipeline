@@ -15,8 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Property-based tests for prompt calibration logic.
- *
- * Validates: Requirements 5.3, 8.1, 8.2, 8.4, 8.5, 8.6, 8.7
  */
 class PromptCalibrationPropertyTest {
 
@@ -25,10 +23,10 @@ class PromptCalibrationPropertyTest {
     private final DefaultPromptCalibrationStrategy calibrationStrategy = new DefaultPromptCalibrationStrategy();
     private final PromptTruncator truncator = new PromptTruncator(MAX_PROMPT_BYTES);
 
-    // ─── Property 4: Prompt size limit with priority-based truncation ────────────
+    // ─── Prompt size limit with priority-based truncation ────────────
 
     @Property(tries = 200)
-    @Tag("Feature: e2e-validation-diagnostic-calibration, Property 4: Prompt size limit with priority-based truncation")
+    @Label("Prompt size limit: the truncated prompt never exceeds the byte budget")
     void promptNeverExceedsMaxBytesAfterTruncation(
             @ForAll("randomPodName") String podName,
             @ForAll("randomNamespace") String namespace,
@@ -55,7 +53,7 @@ class PromptCalibrationPropertyTest {
     }
 
     @Property(tries = 200)
-    @Tag("Feature: e2e-validation-diagnostic-calibration, Property 4: Prompt size limit with priority-based truncation")
+    @Label("Prompt size limit: the pod description is preserved before events and logs")
     void podDescriptionPreservedBeforeEventsAndLogsWhenTruncationNeeded(
             @ForAll("randomPodName") String podName,
             @ForAll("randomNamespace") String namespace,
@@ -90,10 +88,10 @@ class PromptCalibrationPropertyTest {
         }
     }
 
-    // ─── Property 7: Recommended actions count bounds ────────────────────────────
+    // ─── Recommended actions count bounds ────────────────────────────
 
     @Property(tries = 100)
-    @Tag("Feature: e2e-validation-diagnostic-calibration, Property 7: Recommended actions count bounds")
+    @Label("Recommended actions count bounds")
     void calibratedPromptInstructsBetween1And5Actions(
             @ForAll("randomPodName") String podName,
             @ForAll("randomNamespace") String namespace,
@@ -109,10 +107,10 @@ class PromptCalibrationPropertyTest {
                 .contains("between 1 and 5 recommendedActions");
     }
 
-    // ─── Property 8: Recommended action length bound ─────────────────────────────
+    // ─── Recommended action length bound ─────────────────────────────
 
     @Property(tries = 100)
-    @Tag("Feature: e2e-validation-diagnostic-calibration, Property 8: Recommended action length bound")
+    @Label("Recommended action length bound")
     void calibratedPromptInstructsActionMaxLength512(
             @ForAll("randomPodName") String podName,
             @ForAll("randomNamespace") String namespace,
@@ -128,10 +126,10 @@ class PromptCalibrationPropertyTest {
                 .contains("MUST NOT exceed 512 characters");
     }
 
-    // ─── Property 9: Failure-typology-specific prompt instructions ───────────────
+    // ─── Failure-typology-specific prompt instructions ───────────────
 
     @Property(tries = 100)
-    @Tag("Feature: e2e-validation-diagnostic-calibration, Property 9: Failure-typology-specific prompt instructions")
+    @Label("Failure-typology-specific prompt instructions: CrashLoopBackOff")
     void crashLoopBackOffContextIncludesCrashLoopInstructions(
             @ForAll("randomPodName") String podName,
             @ForAll("randomNamespace") String namespace,
@@ -148,7 +146,7 @@ class PromptCalibrationPropertyTest {
     }
 
     @Property(tries = 100)
-    @Tag("Feature: e2e-validation-diagnostic-calibration, Property 9: Failure-typology-specific prompt instructions")
+    @Label("Failure-typology-specific prompt instructions: OOMKilled")
     void oomKilledContextIncludesOomInstructions(
             @ForAll("randomPodName") String podName,
             @ForAll("randomNamespace") String namespace,
@@ -165,7 +163,7 @@ class PromptCalibrationPropertyTest {
     }
 
     @Property(tries = 100)
-    @Tag("Feature: e2e-validation-diagnostic-calibration, Property 9: Failure-typology-specific prompt instructions")
+    @Label("Failure-typology-specific prompt instructions: ImagePullBackOff")
     void imagePullBackOffContextIncludesImagePullInstructions(
             @ForAll("randomPodName") String podName,
             @ForAll("randomNamespace") String namespace,

@@ -10,7 +10,6 @@ import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 import com.platform.analyzer.domain.model.valueobject.KubernetesEvent;
 import com.platform.analyzer.domain.port.outbound.AiLanguageModelPort;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.ResourceAccessException;
 
@@ -20,11 +19,10 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * T2 (pipeline-observability 20.2.0): the three fallback paths of the decorator yield
+ * The three fallback paths of the decorator yield
  * {@link AnalysisOrigin#FALLBACK}; a successful delegate result is returned unchanged as
  * {@link AnalysisOrigin#REGULAR}; the other fields of the degraded result are unchanged.
  */
-@Tag("Feature: pipeline-observability")
 class ResilientAiLanguageModelAdapterOriginTest {
 
     private static final KubernetesEvent EVENT =

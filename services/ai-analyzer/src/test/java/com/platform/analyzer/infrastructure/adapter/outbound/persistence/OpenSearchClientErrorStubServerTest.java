@@ -14,13 +14,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Task 1.5: the REAL client stack of the service ({@code OpenSearchRestTemplate} built by the starter's
+ * The REAL client stack of the service ({@code OpenSearchRestTemplate} built by the starter's
  * auto-configuration) against a minimal HTTP server that returns canned status/body pairs. Only the server
  * side is simulated; the exception structure is whatever the real client produces. It covers answers that a
  * real OpenSearch cannot be made to give on demand (empty or non-JSON bodies, proxy errors, refused
  * connections) and needs no Docker. The classification is the production {@link OpenSearchFailureClassifier}.
  */
-@DisplayName("Real client against canned HTTP answers (task 1.5)")
+@DisplayName("Real client against canned HTTP answers")
 class OpenSearchClientErrorStubServerTest {
 
     private record Answer(int status, String contentType, String body) {
@@ -65,10 +65,6 @@ class OpenSearchClientErrorStubServerTest {
     private static OpenSearchFailureClassifier.Classification check(Answer answer, Integer status, String type, OpenSearchFailureClassifier.Kind kind) throws Exception {
         Throwable failure = fail(answer);
         OpenSearchFailureClassifier.Classification classification = OpenSearchFailureClassifier.classify(failure);
-        System.out.println("EVIDENCE stub " + answer.status() + " ct=" + answer.contentType() + " body='"
-                + answer.body().replace("\n", " ") + "' -> " + failure.getClass().getSimpleName()
-                + " cause=" + (failure.getCause() == null ? null : failure.getCause().getClass().getSimpleName())
-                + " classification=" + classification);
         assertThat(classification).isEqualTo(new OpenSearchFailureClassifier.Classification(kind, status, type));
         return classification;
     }
@@ -95,20 +91,17 @@ class OpenSearchClientErrorStubServerTest {
     }
 
     /**
-     * F-4 / H-15: when the JSON error body has no numeric "status" field, the client builds an
+     * Client translation failure: when the JSON error body has no numeric "status" field, the client builds an
      * OpenSearchStatusException whose status() is null and spring-data-opensearch's own OpenSearchExceptionTranslator
      * throws a NullPointerException. The original exception is neither the cause nor suppressed, so neither the HTTP
      * status nor error.type can be recovered. The classifier recognizes exactly this structure and nothing else.
      */
     @Test
-    @DisplayName("H-15: a JSON error body without a status field surfaces as a bare NullPointerException from the translator, recognized as the client translation failure")
+    @DisplayName("a JSON error body without a status field surfaces as a bare NullPointerException from the translator, recognized as the client translation failure")
     void translatorNpeWhenBodyHasNoStatusField() throws Exception {
         for (String body : new String[]{"{\"error\":\"Unauthorized\"}", "{\"error\":{\"type\":\"security_exception\",\"reason\":\"x\"}}"}) {
             Throwable failure = fail(new Answer(401, "application/json", body));
             OpenSearchFailureClassifier.Classification classification = OpenSearchFailureClassifier.classify(failure);
-            System.out.println("EVIDENCE stub 401 body='" + body + "' -> " + failure.getClass().getName()
-                    + " frame0=" + failure.getStackTrace()[0] + " cause=" + failure.getCause()
-                    + " suppressed=" + failure.getSuppressed().length + " classification=" + classification);
             assertThat(failure).isInstanceOf(NullPointerException.class);
             assertThat(failure.getStackTrace()[0].getClassName()).isEqualTo(OpenSearchFailureClassifier.CLIENT_TRANSLATOR_CLASS);
             assertThat(failure.getCause()).isNull();
@@ -164,9 +157,6 @@ class OpenSearchClientErrorStubServerTest {
         server.stop(0);
         Throwable failure = run("http://127.0.0.1:" + port);
         OpenSearchFailureClassifier.Classification classification = OpenSearchFailureClassifier.classify(failure);
-        System.out.println("EVIDENCE stub connection-refused -> " + failure.getClass().getName()
-                + " cause=" + (failure.getCause() == null ? null : failure.getCause().getClass().getName())
-                + " classification=" + classification);
         assertThat(classification).isEqualTo(new OpenSearchFailureClassifier.Classification(OpenSearchFailureClassifier.Kind.TRANSIENT, null, null));
         Throwable root = failure;
         while (root.getCause() != null) {

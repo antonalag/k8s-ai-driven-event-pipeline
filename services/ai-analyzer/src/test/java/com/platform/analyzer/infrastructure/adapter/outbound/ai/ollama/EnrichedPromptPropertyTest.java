@@ -6,7 +6,6 @@ import com.platform.analyzer.domain.model.valueobject.EnrichedContext;
 import com.platform.analyzer.domain.model.valueobject.KubernetesEvent;
 import com.platform.analyzer.domain.model.enums.PodPhase;
 import net.jqwik.api.*;
-import org.junit.jupiter.api.Tag;
 import org.springframework.web.client.RestClient;
 
 import java.time.Instant;
@@ -15,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Property-based test: Prompt Structure Adapts to Context Availability (Property 10).
+ * Property-based test: Prompt Structure Adapts to Context Availability.
  *
  * For any EnrichedContext with at least one non-empty subsection:
  * - The constructed prompt SHALL contain three ordered sections (event, history, MCP context)
@@ -25,10 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * For any null or all-empty EnrichedContext:
  * - The prompt SHALL contain only two sections (event, history)
  * - The prompt SHALL NOT contain "=== CLUSTER CONTEXT (MCP) ===" or any MCP headers
- *
- * Validates: Requirements 7.1, 7.2, 7.3
  */
-@Tag("Feature: mcp-intelligence-layer, Property 10: Prompt Structure")
+@Label("Prompt structure adapts to context availability")
 class EnrichedPromptPropertyTest {
 
     private static final String MCP_HEADER = "=== CLUSTER CONTEXT (MCP) ===";
@@ -101,13 +98,11 @@ class EnrichedPromptPropertyTest {
         );
     }
 
-    // ─── Property 10a: Non-empty context → three sections with labeled headers ───
+    // ─── Non-empty context → three sections with labeled headers ───
 
     /**
-     * Property 10a: For any EnrichedContext with at least one non-empty subsection,
+     * For any EnrichedContext with at least one non-empty subsection,
      * the prompt contains three ordered sections and headers only for non-empty subsections.
-     *
-     * Validates: Requirements 7.1, 7.2, 7.3
      */
     @Property(tries = 100)
     void promptWithNonEmptyContextContainsThreeSectionsWithCorrectHeaders(
@@ -149,13 +144,11 @@ class EnrichedPromptPropertyTest {
         assertThat(mcpSection).startsWith(MCP_HEADER);
     }
 
-    // ─── Property 10b: Null/empty context → legacy two-section format ────────────
+    // ─── Null/empty context → legacy two-section format ────────────
 
     /**
-     * Property 10b: For null or all-empty EnrichedContext, the prompt matches
+     * For null or all-empty EnrichedContext, the prompt matches
      * legacy two-section format (no MCP headers).
-     *
-     * Validates: Requirements 7.1, 7.2, 7.3
      */
     @Property(tries = 100)
     void promptWithEmptyContextMatchesLegacyFormat(
@@ -176,12 +169,10 @@ class EnrichedPromptPropertyTest {
         assertThat(prompt).contains(event.namespace());
     }
 
-    // ─── Property 10c: Null context → same as empty context ──────────────────────
+    // ─── Null context → same as empty context ──────────────────────
 
     /**
-     * Property 10c: For null EnrichedContext, the prompt is identical to the legacy format.
-     *
-     * Validates: Requirements 7.1, 7.2, 7.3
+     * For null EnrichedContext, the prompt is identical to the legacy format.
      */
     @Property(tries = 100)
     void promptWithNullContextMatchesLegacyFormat(
@@ -201,13 +192,11 @@ class EnrichedPromptPropertyTest {
         assertThat(promptWithNull).doesNotContain(LOGS_HEADER);
     }
 
-    // ─── Property 10d: Section ordering is correct ───────────────────────────────
+    // ─── Section ordering is correct ───────────────────────────────
 
     /**
-     * Property 10d: Within the MCP section, headers appear in correct order
+     * Within the MCP section, headers appear in correct order
      * (POD DESCRIPTION before EVENTS before LOGS) when present.
-     *
-     * Validates: Requirements 7.1, 7.2, 7.3
      */
     @Property(tries = 100)
     void mcpSectionHeadersAppearInCorrectOrder(

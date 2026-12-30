@@ -11,22 +11,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Property-based test verifying mcpToolsUsed reflects actual MCP tool invocations.
  *
- * Property 13: mcpToolsUsed Reflects Actual Invocations
+ * mcpToolsUsed Reflects Actual Invocations
  * For any analysis where N MCP tools were successfully invoked (0 ≤ N ≤ 3),
  * the mcpToolsUsed field SHALL contain exactly the N tool identifiers that were invoked,
  * each identifier ≤ 64 characters, with the list having at most 20 items.
  * When N = 0, the field SHALL be an empty list.
- *
- * Validates: Requirements 8.2, 8.3
  */
-@Tag("Feature: mcp-intelligence-layer, Property 13: mcpToolsUsed Reflects Actual Invocations")
+@Label("mcpToolsUsed Reflects Actual Invocations")
 class McpToolsUsedPropertyTest {
 
     private static final String TOOL_DESCRIBE_POD = "describe_pod";
     private static final String TOOL_GET_EVENTS = "get_events";
     private static final String TOOL_GET_LOGS = "get_logs";
 
-    // ─── Property 13: mcpToolsUsed Reflects Actual Invocations ───────────────────
+    // ─── mcpToolsUsed Reflects Actual Invocations ───────────────────
 
     @Property(tries = 100)
     void mcpToolsUsedSizeMatchesNumberOfSuccessfulTools(

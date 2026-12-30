@@ -6,7 +6,6 @@ import Sidebar from '../components/Sidebar';
 
 /**
  * Unit tests for Sidebar component
- * Validates: Requirements 3.3, 3.4, 3.5, 7.3, 7.4
  */
 
 afterEach(() => {
@@ -20,7 +19,7 @@ function SidebarWithState({ initialActive = 'dashboard' as NavItemId }) {
 }
 
 describe('Sidebar component', () => {
-  describe('Requirement 3.3 - Navigation items with icons', () => {
+  describe('Navigation items with icons', () => {
     it('renders all 2 nav items with correct labels', () => {
       const { container } = render(
         <Sidebar activeNavItem="dashboard" onNavItemClick={() => {}} />
@@ -55,7 +54,7 @@ describe('Sidebar component', () => {
     });
   });
 
-  describe('Requirement 3.4 - Active nav item styling', () => {
+  describe('Active nav item styling', () => {
     it('active nav item has nav-item-active class', () => {
       const { container } = render(
         <Sidebar activeNavItem="audit-log" onNavItemClick={() => {}} />
@@ -110,7 +109,7 @@ describe('Sidebar component', () => {
     });
   });
 
-  describe('Requirement 3.5 - Active Resources section', () => {
+  describe('Active Resources section', () => {
     it('renders Active Resources section with health dots', () => {
       const { container } = render(
         <Sidebar activeNavItem="dashboard" onNavItemClick={() => {}} />
@@ -157,7 +156,7 @@ describe('Sidebar component', () => {
     });
   });
 
-  describe('Requirement 7.3 - Hover interactions on nav items (group-hover)', () => {
+  describe('Hover interactions on nav items (group-hover)', () => {
     it('nav item buttons have group class for hover coordination', () => {
       const { container } = render(
         <Sidebar activeNavItem="dashboard" onNavItemClick={() => {}} />
@@ -198,7 +197,7 @@ describe('Sidebar component', () => {
     });
   });
 
-  describe('Requirement 7.4 - Hover interactions on Active Resources cards', () => {
+  describe('Hover interactions on Active Resources cards', () => {
     it('healthy resource card has hover:kd-border-primary/40 class for primary-tinted border', () => {
       const { container } = render(
         <Sidebar activeNavItem="dashboard" onNavItemClick={() => {}} />

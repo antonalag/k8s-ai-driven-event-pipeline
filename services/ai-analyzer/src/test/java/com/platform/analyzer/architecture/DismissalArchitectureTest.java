@@ -5,17 +5,14 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
- * ArchUnit tests enforcing Clean Architecture compliance for the analysis-dismissal feature.
- * Validates: Requirements 8.1, 8.2, 8.3
+ * ArchUnit tests enforcing Clean Architecture compliance for analysis dismissal.
  */
-@Tag("Feature: analysis-dismissal")
 class DismissalArchitectureTest {
 
     private static JavaClasses importedClasses;
@@ -34,7 +31,7 @@ class DismissalArchitectureTest {
                 .that().resideInAPackage("..domain.model..")
                 .should().dependOnClassesThat()
                 .resideInAnyPackage("org.springframework..")
-                .because("Domain model must remain framework-independent (Requirement 8.1)")
+                .because("Domain model must remain framework-independent")
                 .check(importedClasses);
     }
 
@@ -45,7 +42,7 @@ class DismissalArchitectureTest {
                 .that().resideInAnyPackage("..domain.port..", "..domain.exception..")
                 .should().dependOnClassesThat()
                 .resideInAnyPackage("org.springframework..")
-                .because("Domain ports must remain framework-independent (Requirement 8.1)")
+                .because("Domain ports must remain framework-independent")
                 .check(importedClasses);
     }
 
@@ -56,7 +53,7 @@ class DismissalArchitectureTest {
                 .that().resideInAPackage("..service..")
                 .should().dependOnClassesThat()
                 .resideInAnyPackage("..infrastructure..")
-                .because("Service layer must depend only on domain ports, not infrastructure (Requirement 8.2)")
+                .because("Service layer must depend only on domain ports, not infrastructure")
                 .check(importedClasses);
     }
 
@@ -67,7 +64,7 @@ class DismissalArchitectureTest {
                 .that().resideInAnyPackage("..domain.model..", "..domain.port..", "..domain.exception..")
                 .should().dependOnClassesThat()
                 .resideInAnyPackage("..service..", "..infrastructure..")
-                .because("Domain layer must not reference outer layers (Requirement 8.1)")
+                .because("Domain layer must not reference outer layers")
                 .check(importedClasses);
     }
 
@@ -77,7 +74,7 @@ class DismissalArchitectureTest {
         classes()
                 .that().haveSimpleName("OpenSearchLifecycleRepositoryAdapter")
                 .should().implement(com.platform.analyzer.domain.port.outbound.AnalysisLifecycleRepositoryPort.class)
-                .because("Persistence adapters must implement domain repository ports (Requirement 8.3)")
+                .because("Persistence adapters must implement domain repository ports")
                 .check(importedClasses);
     }
 
@@ -87,7 +84,7 @@ class DismissalArchitectureTest {
         classes()
                 .that().haveSimpleName("KafkaLifecycleMessagingAdapter")
                 .should().implement(com.platform.analyzer.domain.port.outbound.LifecycleMessagingPort.class)
-                .because("Messaging adapters must implement domain messaging ports (Requirement 8.3)")
+                .because("Messaging adapters must implement domain messaging ports")
                 .check(importedClasses);
     }
 
@@ -97,7 +94,7 @@ class DismissalArchitectureTest {
         classes()
                 .that().haveSimpleName("KafkaMessagingAdapter")
                 .should().implement(com.platform.analyzer.domain.port.outbound.LmMessagingPort.class)
-                .because("Messaging adapters must implement domain messaging ports (Requirement 8.3)")
+                .because("Messaging adapters must implement domain messaging ports")
                 .check(importedClasses);
     }
 
@@ -107,7 +104,7 @@ class DismissalArchitectureTest {
         classes()
                 .that().haveSimpleName("OpenSearchAnalysisRepository")
                 .should().implement(com.platform.analyzer.domain.port.outbound.AiAnalysisRepositoryPort.class)
-                .because("Persistence adapters must implement domain repository ports (Requirement 8.3)")
+                .because("Persistence adapters must implement domain repository ports")
                 .check(importedClasses);
     }
 
@@ -117,7 +114,7 @@ class DismissalArchitectureTest {
         classes()
                 .that().haveSimpleName("OpenSearchAnalysisQueryAdapter")
                 .should().implement(com.platform.analyzer.domain.port.inbound.AiAnalysisQueryPort.class)
-                .because("Query adapters must implement domain query ports (Requirement 8.3)")
+                .because("Query adapters must implement domain query ports")
                 .check(importedClasses);
     }
 }

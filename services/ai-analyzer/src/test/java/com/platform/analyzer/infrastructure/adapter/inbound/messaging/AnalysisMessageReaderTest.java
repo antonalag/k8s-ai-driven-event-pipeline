@@ -25,8 +25,8 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Task 4.1a: the payload reader (not wired into any listener). Fixtures are the real producer output (task 1.2). */
-@DisplayName("AnalysisMessageReader (task 4.1a)")
+/** The payload reader (not wired into any listener). Fixtures are the real producer output. */
+@DisplayName("AnalysisMessageReader")
 class AnalysisMessageReaderTest {
 
     private static final Instant ANALYZED_AT = Instant.parse("2026-07-30T10:15:30.123456789Z");
@@ -111,7 +111,7 @@ class AnalysisMessageReaderTest {
     }
 
     @Test
-    @DisplayName("S29 fixed case: analyzedAt 1785406530.123999999 gives epoch millis ...123 and the same id as the direct path; a double-based tree would give ...124")
+    @DisplayName("Fixed case: analyzedAt 1785406530.123999999 gives epoch millis ...123 and the same id as the direct path; a double-based tree would give ...124")
     void boundaryCaseKeepsTheMillisecond() throws Exception {
         String boundary = fixture("ai-analysis-event.json")
                 .replace("\"analyzedAt\":1785406530.123456789", "\"analyzedAt\":1785406530.123999999");

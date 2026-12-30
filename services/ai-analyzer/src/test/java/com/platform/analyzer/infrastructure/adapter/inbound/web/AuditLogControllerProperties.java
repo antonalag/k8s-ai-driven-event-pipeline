@@ -13,15 +13,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Property-based tests for size capping logic in the AuditLogController.
- *
- * Validates: Requirements 2.5
  */
 class AuditLogControllerProperties {
 
-    // ─── Property 5: Size Capping ────────────────────────────────────────────────
+    // ─── Size Capping ────────────────────────────────────────────────
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 5: Size capping — size > 100 capped to 100")
+    @Label("Size capping — size > 100 capped to 100")
     void sizeGreaterThan100IsCappedTo100(@ForAll("sizeAbove100") int requestedSize) {
         AtomicInteger capturedSize = new AtomicInteger(-1);
 
@@ -38,7 +36,7 @@ class AuditLogControllerProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 5: Size capping — size <= 100 passed as-is")
+    @Label("Size capping — size <= 100 passed as-is")
     void sizeAtOrBelow100IsPassedUnchanged(@ForAll("validSize") int requestedSize) {
         AtomicInteger capturedSize = new AtomicInteger(-1);
 

@@ -9,7 +9,10 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +20,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * pipeline-observability 20.2.7: read-only view of the normative contract {@code docs/contracts/pipeline-metrics.v1.yaml},
+ * Read-only view of the normative contract {@code docs/contracts/pipeline-metrics.v1.yaml},
  * parsed with SnakeYAML ({@link SafeConstructor}, no arbitrary types). The file is located through the system property
  * {@value #CONTRACT_PROPERTY}, set by Gradle on every {@code Test} task (and declared as a task input); it is never
  * copied into the test resources. Tests take every expected value (names, types, labels, closed sets, limits,
@@ -93,6 +96,47 @@ public final class MetricsContract {
 
     public String status() {
         return String.valueOf(root.get("status"));
+    }
+
+    /** Date of approval ({@code approvedOn}), or {@code null} when absent or not an ISO date. */
+    public LocalDate approvedOn() {
+        return date(root.get("approvedOn"));
+    }
+
+    /** Date from which the contract is binding ({@code normativeFrom}), or {@code null}. */
+    public LocalDate normativeFrom() {
+        return date(root.get("normativeFrom"));
+    }
+
+    public String approvedBy() {
+        Object value = root.get("approvedBy");
+        return value == null ? null : String.valueOf(value);
+    }
+
+    /** Versions listed in {@code history}, in file order. */
+    public List<String> historyVersions() {
+        List<String> versions = new ArrayList<>();
+        Object history = root.get("history");
+        if (history instanceof List<?> entries) {
+            for (Object entry : entries) {
+                versions.add(String.valueOf(cast(entry).get("version")));
+            }
+        }
+        return versions;
+    }
+
+    /** Change categories declared in {@code versioning} (for example patch, minor, major) that have entries. */
+    public List<String> versioningCategories() {
+        List<String> categories = new ArrayList<>();
+        Map<String, Object> versioning = map(root, "versioning");
+        if (versioning != null) {
+            versioning.forEach((key, value) -> {
+                if (value instanceof List<?> rules && !rules.isEmpty()) {
+                    categories.add(key);
+                }
+            });
+        }
+        return categories;
     }
 
     public Map<String, String> commonTags() {
@@ -175,6 +219,16 @@ public final class MetricsContract {
         Map<String, Object> byName = cast(labels);
         byName.forEach((label, spec) -> result.put(label, strings(cast(spec).get("allowed"))));
         return result;
+    }
+
+    private static LocalDate date(Object value) {
+        if (value instanceof Date d) {          // SnakeYAML resolves an unquoted ISO date to java.util.Date (UTC)
+            return d.toInstant().atZone(ZoneOffset.UTC).toLocalDate();
+        }
+        if (value instanceof LocalDate d) {
+            return d;
+        }
+        return null;
     }
 
     private static Integer integerOrNull(Object value) {

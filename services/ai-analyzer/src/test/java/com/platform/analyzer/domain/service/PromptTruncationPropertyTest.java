@@ -11,16 +11,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Property-based test verifying prompt truncation priority logic.
  *
- * Property 11: Prompt Truncation Priority
+ * Prompt Truncation Priority
  * For any prompt where total payload size exceeds the configured maximum (default 65,536 bytes):
  * - The truncation logic SHALL produce a final prompt ≤ maximum size
  * - Pod description SHALL be preserved in full (never truncated unless it alone exceeds)
  * - Log lines SHALL be truncated from oldest (top) first
  * - Events SHALL be truncated from oldest (end) only if log truncation alone is insufficient
- *
- * Validates: Requirements 7.4
  */
-@Tag("Feature: mcp-intelligence-layer, Property 11: Prompt Truncation Priority")
+@Label("Prompt Truncation Priority")
 class PromptTruncationPropertyTest {
 
     /**
@@ -31,7 +29,7 @@ class PromptTruncationPropertyTest {
 
     private final PromptTruncator truncator = new PromptTruncator(MAX_PROMPT_BYTES);
 
-    // ─── Property 11a: Result is always within budget ────────────────────────────
+    // ─── Result is always within budget ────────────────────────────
 
     @Property(tries = 100)
     void truncatedResultIsAlwaysWithinBudget(
@@ -52,7 +50,7 @@ class PromptTruncationPropertyTest {
                 .isLessThanOrEqualTo(remainingBudget);
     }
 
-    // ─── Property 11b: Pod description preserved in full ─────────────────────────
+    // ─── Pod description preserved in full ─────────────────────────
 
     @Property(tries = 100)
     void podDescriptionIsPreservedInFullUnlessItAloneExceedsBudget(
@@ -77,7 +75,7 @@ class PromptTruncationPropertyTest {
         // If pod description alone exceeds budget, it's allowed to be truncated
     }
 
-    // ─── Property 11c: When all fits, result equals input ────────────────────────
+    // ─── When all fits, result equals input ────────────────────────
 
     @Property(tries = 100)
     void whenAllFitsResultEqualsInput(
@@ -100,7 +98,7 @@ class PromptTruncationPropertyTest {
         assertThat(result.podLogs()).isEqualTo(podLogs);
     }
 
-    // ─── Property 11d: Logs truncated before events ──────────────────────────────
+    // ─── Logs truncated before events ──────────────────────────────
 
     @Property(tries = 100)
     void logsAreTruncatedBeforeEvents(

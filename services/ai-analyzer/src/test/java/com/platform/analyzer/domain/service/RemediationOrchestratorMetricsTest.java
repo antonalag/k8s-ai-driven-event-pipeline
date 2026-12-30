@@ -34,8 +34,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * pipeline-observability 20.2.4: {@code pipeline.remediations} recorded by {@link RemediationOrchestrator}, with the
- * real 20.2.1 adapter and the existing {@link MicrometerRemediationVerdictMetrics} on one {@code SimpleMeterRegistry}.
+ * {@code pipeline.remediations} recorded by {@link RemediationOrchestrator}, with the
+ * real Micrometer adapter and the existing {@link MicrometerRemediationVerdictMetrics} on one {@code SimpleMeterRegistry}.
  */
 class RemediationOrchestratorMetricsTest {
 

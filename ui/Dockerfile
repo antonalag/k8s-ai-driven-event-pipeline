@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# Phase 14 Compliance Audit — PASSED
+# Observability UI — Multi-Stage Dockerfile: container hardening
 #
 # ✅ Node 20 Alpine SHA-256 pinned (build stage)
 # ✅ Nginx 1.27 Alpine SHA-256 pinned (runtime stage)

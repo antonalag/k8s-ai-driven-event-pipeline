@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Task 3.7 (V10): registration and increments on a registry. The counter is not exported anywhere (KL-2). */
-@DisplayName("MicrometerRemediationVerdictMetrics (task 3.7)")
+/** Registration and increments on a registry. The adapter is checked on a registry, independently of any exporter. */
+@DisplayName("MicrometerRemediationVerdictMetrics")
 class MicrometerRemediationVerdictMetricsTest {
 
     private static final String NAME = "pipeline.remediation.verdict.persistence.failures";

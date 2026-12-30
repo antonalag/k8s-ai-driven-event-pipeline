@@ -12,15 +12,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Property-based test verifying backward-compatible serialization of AiAnalysis.
  *
- * Property 12: AiAnalysis Backward-Compatible Serialization
+ * AiAnalysis Backward-Compatible Serialization
  * For any AiAnalysis record produced by the enriched pipeline, serializing it to JSON
  * and deserializing with a consumer that only knows the original five fields
  * (podName, namespace, verdict, rootCauseAnalysis, recommendedActions)
  * SHALL succeed without error or data loss for those original fields.
- *
- * Validates: Requirements 8.1
  */
-@Tag("Feature: mcp-intelligence-layer, Property 12: AiAnalysis Backward-Compatible Serialization")
+@Label("AiAnalysis Backward-Compatible Serialization")
 class AiAnalysisSerializationPropertyTest {
 
     private static final ObjectMapper objectMapper = new ObjectMapper();
@@ -38,7 +36,7 @@ class AiAnalysisSerializationPropertyTest {
             List<String> recommendedActions
     ) {}
 
-    // ─── Property 12: Backward-Compatible Serialization ──────────────────────────
+    // ─── Backward-Compatible Serialization ──────────────────────────
 
     @Property(tries = 100)
     void serializingEnrichedAiAnalysisAndDeserializingAsLegacyPreservesOriginalFields(

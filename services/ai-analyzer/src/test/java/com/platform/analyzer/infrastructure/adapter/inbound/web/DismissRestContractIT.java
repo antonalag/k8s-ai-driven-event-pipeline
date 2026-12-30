@@ -64,7 +64,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 
 /**
- * Tasks 5.3 and 10.5 (scenarios S13, S19): the HTTP contract of {@code POST /api/v1/analyses/{id}/dismiss} through the
+ * The HTTP contract of {@code POST /api/v1/analyses/{id}/dismiss} through the
  * whole real stack: real embedded server, the real controller and {@code GlobalExceptionHandler}, the real
  * {@code DismissAnalysisService}, the real lifecycle adapter and a REAL OpenSearch. The races happen in the server: a
  * hook on the repository's read lets a competitor change or delete the document at a precise point (after the service's
@@ -75,7 +75,7 @@ import static org.mockito.Mockito.mock;
 @Tag("integration")
 @Testcontainers
 @SpringBootTest(classes = DismissRestContractIT.Config.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@DisplayName("Dismiss endpoint: HTTP and RFC 7807 contract on the real stack (tasks 5.3, 10.5)")
+@DisplayName("Dismiss endpoint: HTTP and RFC 7807 contract on the real stack")
 class DismissRestContractIT {
 
     @Container
@@ -177,7 +177,6 @@ class DismissRestContractIT {
                 : HttpRequest.BodyPublishers.ofString("{\"reason\":\"" + reason + "\"}"));
         HttpResponse<String> response = HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
         String contentType = response.headers().firstValue("Content-Type").orElse("");
-        System.out.println("EVIDENCE 5.3 " + response.statusCode() + " " + contentType + " " + response.body());
         return new Http(response.statusCode(), contentType, mapper.readTree(response.body()));
     }
 
@@ -230,7 +229,7 @@ class DismissRestContractIT {
     }
 
     @Test
-    @DisplayName("S19, 404: the document disappears after the service read it and before the write; same 404 body; nothing is created; nothing is published")
+    @DisplayName("404: the document disappears after the service read it and before the write; same 404 body; nothing is created; nothing is published")
     void documentDisappearsBetweenReadAndSaveIs404() throws Exception {
         createPending();
         hook.after.set(ordinal -> {
@@ -268,7 +267,7 @@ class DismissRestContractIT {
     }
 
     @Test
-    @DisplayName("S13, 409: a terminal status is written after the service's read and before the write; 409 with currentStatus REMEDIATED; the competitor's state is preserved; nothing is published")
+    @DisplayName("409: a terminal status is written after the service's read and before the write; 409 with currentStatus REMEDIATED; the competitor's state is preserved; nothing is published")
     void terminalAppearsAfterTheServiceReadIs409() throws Exception {
         createPending();
         Instant competitorTime = Instant.parse("2026-07-30T10:30:00Z");
@@ -290,7 +289,7 @@ class DismissRestContractIT {
     }
 
     @Test
-    @DisplayName("S13, 409 with a REAL version conflict: the terminal status lands between the adapter's own read and its write; OpenSearch rejects the stale write and the request still ends in 409 without overwriting it")
+    @DisplayName("409 with a REAL version conflict: the terminal status lands between the adapter's own read and its write; OpenSearch rejects the stale write and the request still ends in 409 without overwriting it")
     void terminalAppearsDuringTheWriteIs409() throws Exception {
         createPending();
         Instant competitorTime = Instant.parse("2026-07-30T10:30:00Z");

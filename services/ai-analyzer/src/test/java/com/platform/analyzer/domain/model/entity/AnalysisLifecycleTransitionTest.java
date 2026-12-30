@@ -18,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Task 2.4b/4.3: the transition rules live in the domain entity: terminal statuses are never left or replaced. */
+/** The transition rules live in the domain entity: terminal statuses are never left or replaced. */
 @DisplayName("AnalysisLifecycle.transitionTo")
 class AnalysisLifecycleTransitionTest {
 

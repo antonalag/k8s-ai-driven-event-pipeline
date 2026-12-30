@@ -47,19 +47,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Task 5.1 (remaining criteria) against a real OpenSearch:
+ * HEALTHY verdict persistence and identity against a real OpenSearch:
  * <ul>
- *   <li>S14 (+ S23/S26 on real storage): the local {@code HEALTHY} verdict of the remediation route is created,
+ *   <li>the local {@code HEALTHY} verdict of the remediation route is created,
  *       a repeat is a duplicate, a different content with the same identity is a collision that is visible and
  *       does not change the remediation, and a real write block is a transient failure that is visible and
  *       leaves nothing behind;</li>
- *   <li>IT-5 (closes V3): {@code analyzedAt} round trip at millisecond precision and the identifier the UI derives
+ *   <li>{@code analyzedAt} round trip at millisecond precision and the identifier the UI derives
  *       from the API's {@code analyzedAt} equals the stored {@code _id}.</li>
  * </ul>
  */
 @Tag("integration")
 @Testcontainers
-@DisplayName("Route L and identity round trip against a real OpenSearch (task 5.1)")
+@DisplayName("HEALTHY verdict persistence and identity round trip against a real OpenSearch")
 class HealthyVerdictAndIdentityIT {
 
     @Container
@@ -107,7 +107,7 @@ class HealthyVerdictAndIdentityIT {
         }
     }
 
-    // ── S14: route L on real storage ──────────────────────────────────────────
+    // ── HEALTHY verdict persistence on real storage ───────────────────────────
 
     private static RemediationOrchestrator orchestrator(OpenSearchAnalysisRepository repository, Clock clock,
                                                         SimpleMeterRegistry registry) {
@@ -125,7 +125,7 @@ class HealthyVerdictAndIdentityIT {
     }
 
     @Test
-    @DisplayName("S14: HEALTHY verdict created, repeat is a duplicate, different content with the same identity is a visible collision, a write block is a visible transient failure; the remediation result never changes")
+    @DisplayName("HEALTHY verdict created, repeat is a duplicate, different content with the same identity is a visible collision, a write block is a visible transient failure; the remediation result never changes")
     void healthyVerdictOnRealStorage() {
         withFixture(f -> {
             SimpleMeterRegistry registry = new SimpleMeterRegistry();
@@ -186,7 +186,7 @@ class HealthyVerdictAndIdentityIT {
         });
     }
 
-    // ── IT-5: analyzedAt round trip and the identifier the UI derives ──────────
+    // ── analyzedAt round trip and the identifier the UI derives ───────────────
 
     private static AiAnalysisEvent event(String pod, Instant analyzedAt) {
         return new AiAnalysisEvent(pod, "chaos-validation", "CRITICAL_FAILURE", "root cause", List.of("kubectl get pods"),
@@ -215,7 +215,7 @@ class HealthyVerdictAndIdentityIT {
     }
 
     @Test
-    @DisplayName("IT-5 (closes V3): stored analyzedAt keeps millisecond precision; the id the UI derives from the API's analyzedAt (podName-epochMillis, as AnalysisCard.deriveAnalysisId) equals the stored _id")
+    @DisplayName("stored analyzedAt keeps millisecond precision; the id the UI derives from the API's analyzedAt (podName-epochMillis, as AnalysisCard.deriveAnalysisId) equals the stored _id")
     void analyzedAtRoundTripAndUiDerivedId() {
         withFixture(f -> {
             Instant[] instants = {
@@ -237,14 +237,12 @@ class HealthyVerdictAndIdentityIT {
                 AiAnalysisDocument stored = f.springData().findById(id).orElseThrow();
                 assertThat(stored.getId()).isEqualTo(id);
                 assertThat(stored.getAnalyzedAt().toEpochMilli()).isEqualTo(analyzedAt.toEpochMilli());
-                System.out.println("EVIDENCE IT-5 analyzedAt=" + analyzedAt + " stored=" + stored.getAnalyzedAt());
 
                 // API: the view the controller returns, serialized with the application's own Jackson configuration
                 f.indexOps().refresh();                       // searches see only refreshed documents
                 AiAnalysisView view = query.findByPodName(pod).stream().findFirst().orElseThrow();
                 JsonNode json = f.bootMapper().valueToTree(AiAnalysisResponse.from(view));
                 String iso = json.get("analyzedAt").asText();
-                System.out.println("EVIDENCE IT-5 API analyzedAt='" + iso + "'");
                 assertThat(json.get("analyzedAt").isTextual()).as("the API writes analyzedAt as ISO-8601 text").isTrue();
                 String uiId = pod + "-" + Instant.parse(iso).toEpochMilli();      // Date.parse floors to ms, as toEpochMilli
                 assertThat(uiId).isEqualTo(id);
@@ -252,7 +250,6 @@ class HealthyVerdictAndIdentityIT {
                     assertThat(pod + "-" + jsEpochMillis(iso)).as("UI derivation executed by node").isEqualTo(id);
                 }
             }
-            System.out.println("EVIDENCE IT-5 UI derivation executed by node: " + node);
         });
     }
 }

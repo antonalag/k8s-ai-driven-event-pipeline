@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# Global Platform Orchestration — Phase 14 / Milestone 31
+# Global Platform Orchestration
 #
 # Unified Docker Compose manifest integrating all platform services.
 # Includes: Kafka (KRaft), AI Analyzer (Spring Boot), Observability UI (Nginx)

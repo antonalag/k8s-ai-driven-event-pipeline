@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.1: real Prometheus names of the own metrics, read from
+ * Real Prometheus names of the own metrics, read from
  * {@link PrometheusMeterRegistry#scrape()} with the application's common tag, before any flow is instrumented.
  */
 class OwnMetricsPrometheusScrapeTest {

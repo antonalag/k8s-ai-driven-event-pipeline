@@ -1,6 +1,6 @@
 /**
  * Property-based and example-based tests for the action-parser utility.
- * Validates: Requirements 12.1-12.4 (action text parsing & request mapping)
+ * Covers action text parsing and the mapping to remediation requests.
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';

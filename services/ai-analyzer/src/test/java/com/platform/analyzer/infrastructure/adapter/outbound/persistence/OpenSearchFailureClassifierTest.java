@@ -24,12 +24,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Task 3.3 (requirements 7.2, scenarios S15, S21, S22, S30, S32): classification and extraction.
+ * Classification and extraction.
  * Structures that the real client produces are covered against the real client in
  * {@code OpenSearchClientErrorStubServerTest} and {@code OpenSearchErrorStructureCharacterizationIT}; the cases here
- * are the ones the real client cannot produce (hostile getters, cycles, entity read failures, structure of H-15).
+ * are the ones the real client cannot produce (hostile getters, cycles, entity read failures, structure of the client translation failure).
  */
-@DisplayName("OpenSearchFailureClassifier (task 3.3)")
+@DisplayName("OpenSearchFailureClassifier")
 class OpenSearchFailureClassifierTest {
 
     private static ResponseException responseException(int status, HttpEntity entity) throws IOException {
@@ -187,7 +187,7 @@ class OpenSearchFailureClassifierTest {
         assertThat(OpenSearchFailureClassifier.classify(new OpenSearchStatusException("x", RestStatus.FORBIDDEN)).isConflict()).isFalse();
     }
 
-    // ── H-15: the client translation failure is recognized by structure only, and only this one ──
+    // ── the client translation failure is recognized by structure only, and only this one ──
 
     private static NullPointerException npe(String topFrameClass, Throwable cause, Throwable suppressed) {
         NullPointerException e = new NullPointerException("any message text");
@@ -202,14 +202,14 @@ class OpenSearchFailureClassifierTest {
     }
 
     @Test
-    @DisplayName("H-15: NPE, no cause, no suppressed, top frame in the client's translator is the client translation failure")
+    @DisplayName("NPE, no cause, no suppressed, top frame in the client's translator is the client translation failure")
     void clientTranslationFailureIsRecognized() {
         Classification c = OpenSearchFailureClassifier.classify(npe(OpenSearchFailureClassifier.CLIENT_TRANSLATOR_CLASS, null, null));
         assertThat(c).isEqualTo(new Classification(Kind.CLIENT_TRANSLATION_FAILURE, null, null));
     }
 
     @Test
-    @DisplayName("S32: H-15 does not widen to other NullPointerExceptions or to other throwables")
+    @DisplayName("the client translation failure does not widen to other NullPointerExceptions or to other throwables")
     void clientTranslationFailureDoesNotWiden() {
         Throwable[] others = {
                 npe("com.platform.analyzer.SomeApplicationClass", null, null),                         // application code

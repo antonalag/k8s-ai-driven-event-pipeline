@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# Observability overlay — Prometheus + Grafana (pipeline-observability 20.3)
+# Observability overlay — Prometheus + Grafana
 #
 # NOT included from docker-compose.yaml. It is loaded only when requested, and
 # its services additionally sit behind the `observability` profile, so the

@@ -25,15 +25,15 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Task 1.4 smoke test: the digest-pinned OpenSearch container starts, the service's own
+ * The digest-pinned OpenSearch container starts, the service's own
  * {@link AiAnalysisDocument} mapping is created, and one document is indexed and read back through
  * the same Spring Data OpenSearch template the service uses. The service classpath has
  * {@code opensearch-rest-high-level-client} and no {@code opensearch-java}, so the template is the
- * RestHighLevelClient-based one (see evidence.md, finding F-2). Run with {@code ./gradlew :services:ai-analyzer:integrationTest}.
+ * RestHighLevelClient-based one. Run with {@code ./gradlew :services:ai-analyzer:integrationTest}.
  */
 @Tag("integration")
 @Testcontainers
-@DisplayName("OpenSearch container smoke test (task 1.4)")
+@DisplayName("OpenSearch container smoke test")
 class OpenSearchContainerSmokeIT {
 
     @Container

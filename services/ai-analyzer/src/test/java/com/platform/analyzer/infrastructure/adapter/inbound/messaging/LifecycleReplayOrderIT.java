@@ -56,16 +56,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /**
- * Task 5.4 (scenarios S10, S16): processing order and replay of lifecycle events with the REAL pieces: an in-process
+ * Processing order and replay of lifecycle events with the REAL pieces: an in-process
  * Kafka broker ({@code spring-kafka-test}), a real OpenSearch (Testcontainers), the real {@code AiAnalysisStorageConsumer}
  * and {@code AnalysisLifecycleConsumer} in their own consumer groups, the real adapters and the real, unchanged
  * {@code KafkaErrorHandlerConfig}. Group start order is controlled by starting each listener container individually.
  * Nothing simulates the ordering: the topic really holds the analysis event and its lifecycle event, and two
  * independent groups read them.
  *
- * <p>Requirement 11.1: these tests do NOT assert retry counts, backoff timings or dead-letter contents. "The group gave
+ * <p>These tests do NOT assert retry counts, backoff timings or dead-letter contents. "The group gave
  * up on the record" is observed only as its committed offset moving past the record while nothing was written; the
- * explicit replay is an offset reset of {@code ai-lifecycle-group}, the procedure named by task 5.4.
+ * explicit replay is an offset reset of {@code ai-lifecycle-group}, the documented replay procedure.
  *
  * <p>This is evidence of behavior within the initial retry window and of the explicit replay path. It is NOT proof
  * that the two groups are synchronized: nothing in the system orders one group relative to the other.
@@ -80,7 +80,7 @@ import static org.awaitility.Awaitility.await;
                 "spring.kafka.consumer.auto-offset-reset=earliest",
                 "platform.messaging.type=kafka"})
 @EmbeddedKafka(partitions = 1, topics = "ai-analysis-events")
-@DisplayName("Lifecycle replay and group order on real Kafka and real OpenSearch (task 5.4)")
+@DisplayName("Lifecycle replay and group order on real Kafka and real OpenSearch")
 class LifecycleReplayOrderIT {
 
     private static final String TOPIC = "ai-analysis-events";
@@ -181,7 +181,7 @@ class LifecycleReplayOrderIT {
     // ── Phase A: the analysis arrives within the retry window ─────────────────
 
     @Test
-    @DisplayName("S10 within the window: lifecycle group first, TARGET_NOT_FOUND is retried, the storage group creates the document, the retry is APPLIED")
+    @DisplayName("Within the retry window: lifecycle group first, TARGET_NOT_FOUND is retried, the storage group creates the document, the retry is APPLIED")
     void lifecycleBeforeAnalysisWithinWindow() throws Exception {
         AiAnalysisEvent event = analysis("replay-window-pod", Instant.parse("2026-07-30T10:15:30.123456789Z"));
         String id = idOf(event);
@@ -203,14 +203,12 @@ class LifecycleReplayOrderIT {
         List<Call> calls = callsFor(id);
         assertThat(calls.get(0).outcome()).isEqualTo(LifecycleUpdateOutcome.TARGET_NOT_FOUND);
         assertThat(calls.get(calls.size() - 1).outcome()).isEqualTo(LifecycleUpdateOutcome.APPLIED);
-        System.out.println("EVIDENCE 5.4 window: calls=" + calls.stream().map(c -> c.outcome().name()).toList()
-                + " finalStatus=" + stored.getStatus());
     }
 
     // ── Phase B: the analysis arrives after the window; explicit replay by group reset ──
 
     @Test
-    @DisplayName("S10 beyond the window: the lifecycle group gives up on the record (its committed offset moves past it, nothing written); after the analysis is stored, an explicit reset of ai-lifecycle-group replays it and it is APPLIED")
+    @DisplayName("Beyond the retry window: the lifecycle group gives up on the record (its committed offset moves past it, nothing written); after the analysis is stored, an explicit reset of ai-lifecycle-group replays it and it is APPLIED")
     void lifecycleBeforeAnalysisBeyondWindowThenReplay() throws Exception {
         AiAnalysisEvent event = analysis("replay-late-pod", Instant.parse("2026-07-30T10:20:30.987654321Z"));
         String id = idOf(event);
@@ -245,9 +243,6 @@ class LifecycleReplayOrderIT {
         AiAnalysisDocument stored = document(id);
         assertThat(stored.getStatus()).isEqualTo("DISMISSED");
         assertThat(stored.getResolutionReason()).isEqualTo("operator");
-        System.out.println("EVIDENCE 5.4 beyond-window: committedPast=" + lifecycleOffset
-                + " documentBeforeStorage=absent outcomesBeforeReplay=TARGET_NOT_FOUND only"
-                + " afterGroupReset=APPLIED finalStatus=" + stored.getStatus());
     }
 
     private MessageListenerContainer container(String groupId) {
@@ -263,10 +258,10 @@ class LifecycleReplayOrderIT {
         }
     }
 
-    // ── S16 on real fixtures through the real listeners ───────────────────────
+    // ── event-type separation on real fixtures through the real listeners ─────
 
     @Test
-    @DisplayName("S16: the lifecycle group ignores analysis events and the storage group creates nothing from lifecycle events")
+    @DisplayName("the lifecycle group ignores analysis events and the storage group creates nothing from lifecycle events")
     void eachGroupIgnoresTheOtherKind() throws Exception {
         AiAnalysisEvent first = analysis("s16-first-pod", Instant.parse("2026-07-30T12:00:00.111222333Z"));
         AiAnalysisEvent second = analysis("s16-second-pod", Instant.parse("2026-07-30T12:01:00.444555666Z"));
@@ -296,7 +291,5 @@ class LifecycleReplayOrderIT {
         assertThat(callsFor(secondId)).isEmpty();
         assertThat(document(firstId).getStatus()).isEqualTo("PENDING");
         assertThat(document(secondId).getStatus()).isEqualTo("PENDING");
-        System.out.println("EVIDENCE 5.4 S16: documents=" + repository.count() + " updateStatus ids="
-                + CALLS.stream().map(Call::id).distinct().toList());
     }
 }

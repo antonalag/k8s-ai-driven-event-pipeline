@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.6 (R5): the state-transition listener of the AI circuit breaker is preserved after the
+ * The state-transition listener of the AI circuit breaker is preserved after the
  * registry split; each controlled transition produces exactly one log event with the existing level and message.
  */
 class AiCircuitBreakerTransitionLoggingTest {

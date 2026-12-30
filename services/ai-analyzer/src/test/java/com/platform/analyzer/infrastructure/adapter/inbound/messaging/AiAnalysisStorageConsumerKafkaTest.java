@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Task 4.1b: the per-listener {@code value.deserializer=ByteArrayDeserializer} override coexists with the
+ * The per-listener {@code value.deserializer=ByteArrayDeserializer} override coexists with the
  * application's global JSON consumer settings (application.properties is loaded), through a real Kafka broker
  * ({@code spring-kafka-test}, in process, no Docker). Events are produced by the application's real
  * {@code JsonSerializer} configuration; the repository port is a recording stub.
@@ -41,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
                 "spring.kafka.consumer.auto-offset-reset=earliest",
                 "platform.messaging.type=kafka"})
 @EmbeddedKafka(partitions = 1, topics = "ai-analysis-events")
-@DisplayName("AiAnalysisStorageConsumer through Kafka (task 4.1b)")
+@DisplayName("AiAnalysisStorageConsumer through Kafka")
 class AiAnalysisStorageConsumerKafkaTest {
 
     static final BlockingQueue<PersistableAnalysis> RECEIVED = new LinkedBlockingQueue<>();

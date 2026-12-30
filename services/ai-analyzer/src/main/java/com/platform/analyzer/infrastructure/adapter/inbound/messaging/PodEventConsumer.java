@@ -30,9 +30,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Kafka consumer that drives the intelligence pipeline for each KubernetesEvent.
  * Applies a per-deployment cooldown to prevent redundant analyses during pod transitions.
  *
- * <p>Event-flow metrics (pipeline-observability 20.2.2) are recorded through domain ports, per delivery
+ * <p>Event-flow metrics are recorded through domain ports, per delivery
  * (redeliveries included); they observe the flow and never change it. Only synchronous failures of the
- * messaging-port call are counted as hand-off failures; asynchronous broker failures are not detected (TD-1).
+ * messaging-port call are counted as hand-off failures; an asynchronous Kafka send failure is only logged by the producer callback and is neither propagated nor counted.
  */
 @Component
 @ConditionalOnProperty(name = "platform.messaging.type", havingValue = "kafka")

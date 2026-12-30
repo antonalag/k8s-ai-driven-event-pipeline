@@ -9,7 +9,7 @@ import java.time.Duration;
 /**
  * Single-node OpenSearch for integration tests, using the same digest-pinned image as
  * {@code deployments/docker-compose.yaml}. Security plugin disabled, as in the compose file.
- * The digest must stay equal to the compose reference (checked by task 5.6).
+ * The digest must stay equal to the OpenSearch image reference in the compose file.
  */
 public final class OpenSearchTestContainer {
 

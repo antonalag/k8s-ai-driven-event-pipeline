@@ -20,20 +20,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Property-based tests for MCP circuit breaker gating logic.
  *
- * Property 1: Circuit breaker state determines MCP invocation and result fields.
- * Property 2: Sequential MCP tool invocation order (describe_pod → get_events → get_logs).
- * Property 3: Partial success produces correct EnrichedContext.
- *
- * Validates: Requirements 5.1, 5.2, 5.4, 5.5, 5.6, 6.2, 6.3
+ * Circuit breaker state determines MCP invocation and result fields.
+ * Sequential MCP tool invocation order (describe_pod → get_events → get_logs).
+ * Partial success produces correct EnrichedContext.
  */
-@Tag("Feature: e2e-validation-diagnostic-calibration, Property 1/2/3: MCP Circuit Breaker Gating")
+@Label("MCP Circuit Breaker Gating")
 class McpCircuitBreakerGatingPropertyTest {
 
     private static final String TOOL_DESCRIBE_POD = "describe_pod";
     private static final String TOOL_GET_EVENTS = "get_events";
     private static final String TOOL_GET_LOGS = "get_logs";
 
-    // ─── Property 1: CB state determines MCP invocation and result fields ────────
+    // ─── CB state determines MCP invocation and result fields ────────
 
     @Property(tries = 100)
     void circuitBreakerStateDeterminesMcpInvocationAndResultFields(
@@ -64,7 +62,7 @@ class McpCircuitBreakerGatingPropertyTest {
         assertThat(result.mcpToolsUsed().size()).isBetween(0, 3);
     }
 
-    // ─── Property 2: Sequential MCP tool invocation order ────────────────────────
+    // ─── Sequential MCP tool invocation order ────────────────────────
 
     @Property(tries = 100)
     void mcpToolsAreInvokedInSequentialOrder(
@@ -100,7 +98,7 @@ class McpCircuitBreakerGatingPropertyTest {
         }
     }
 
-    // ─── Property 3: Partial success produces correct EnrichedContext ─────────────
+    // ─── Partial success produces correct EnrichedContext ─────────────
 
     @Property(tries = 100)
     void partialSuccessProducesCorrectEnrichedContext(

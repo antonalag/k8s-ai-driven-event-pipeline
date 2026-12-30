@@ -10,10 +10,7 @@ afterEach(() => {
   cleanup();
 });
 
-/**
- * Validates: Requirements 9.1
- */
-describe('Feature: e2e-validation-diagnostic-calibration, Property 10: UI renders N actions as N code blocks with copy buttons', () => {
+describe('UI renders N actions as N code blocks with copy buttons', () => {
   it('renders exactly N action blocks and N copy buttons for N actions', () => {
     const actionsArb = fc.integer({ min: 1, max: 5 }).map((count) =>
       Array.from({ length: count }, (_, i) => `kubectl get pod-${i}`)
@@ -40,10 +37,7 @@ describe('Feature: e2e-validation-diagnostic-calibration, Property 10: UI render
   });
 });
 
-/**
- * Validates: Requirements 9.2
- */
-describe('Feature: e2e-validation-diagnostic-calibration, Property 11: UI renders correct badge count for mcpToolsUsed', () => {
+describe('UI renders correct badge count for mcpToolsUsed', () => {
   it('renders exactly as many badges as tools in mcpToolsUsed', () => {
     const validTools = ['describe_pod', 'get_events', 'get_logs'] as const;
     const toolSubsetArb = fc.subarray([...validTools], { minLength: 1, maxLength: 3 });
@@ -83,10 +77,7 @@ describe('Feature: e2e-validation-diagnostic-calibration, Property 11: UI render
   });
 });
 
-/**
- * Validates: Requirements 9.4
- */
-describe('Feature: e2e-validation-diagnostic-calibration, Property 12: UI renders all RFC 7807 fields in labeled layout', () => {
+describe('UI renders all RFC 7807 fields in labeled layout', () => {
   it('renders a labeled row for each non-null RFC 7807 field', () => {
     const problemArb = fc.record({
       type: fc.option(fc.constant('https://example.com/problems/test'), { nil: undefined }),
@@ -121,10 +112,7 @@ describe('Feature: e2e-validation-diagnostic-calibration, Property 12: UI render
   });
 });
 
-/**
- * Validates: Requirements 9.5
- */
-describe('Feature: e2e-validation-diagnostic-calibration, Property 13: UI action grouping by categorization', () => {
+describe('UI action grouping by categorization', () => {
   it('categorizeAction correctly routes actions to their categories', () => {
     const kubectlArb = fc.nat({ max: 999 }).map((n) => `kubectl get resource-${n}`);
     const configArb = fc.constantFrom(

@@ -6,7 +6,6 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import net.jqwik.api.*;
-import org.junit.jupiter.api.Tag;
 
 import java.util.Set;
 
@@ -14,9 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Property-based tests for CircuitBreakerProperties record validation.
- * Feature: pipeline-resilience
  */
-@Tag("Feature: pipeline-resilience")
 class CircuitBreakerPropertiesPropertyTest {
 
     private static final Validator validator;
@@ -26,11 +23,10 @@ class CircuitBreakerPropertiesPropertyTest {
         validator = factory.getValidator();
     }
 
-    // ─── Property 4: Configuration binding within valid ranges ────────────────────
+    // ─── Configuration binding within valid ranges ────────────────────
 
     /**
-     * Property 4: Configuration binding within valid ranges
-     * Validates: Requirements 2.1, 2.2, 2.3, 2.4
+     * Configuration binding within valid ranges
      *
      * For any set of integer values within valid ranges, the record constructs
      * successfully and validates without violations.
@@ -58,11 +54,10 @@ class CircuitBreakerPropertiesPropertyTest {
         assertThat(props.permittedCallsInHalfOpen()).isEqualTo(permittedCallsInHalfOpen);
     }
 
-    // ─── Property 5: Invalid configuration rejected ──────────────────────────────
+    // ─── Invalid configuration rejected ──────────────────────────────
 
     /**
-     * Property 5: Invalid configuration prevents startup
-     * Validates: Requirements 2.6
+     * Invalid configuration prevents startup
      *
      * For any value outside its valid range, Bean Validation rejects the configuration.
      */

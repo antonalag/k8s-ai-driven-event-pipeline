@@ -25,8 +25,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * - Sequential invocation order (describe_pod first, get_events second, get_logs third)
  * - Partial success handling (correct mcpToolsUsed list)
  * - Circuit breaker state gating (OPEN → EnrichedContext.EMPTY)
- *
- * Validates: Requirements 5.1, 5.2, 5.4, 5.5, 5.6
  */
 @DisplayName("MCP Tool Sequencing Integration Test")
 class McpToolSequencingIntegrationTest {

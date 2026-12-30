@@ -37,11 +37,11 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Task 3.5: create-only write, duplicate vs collision, single attempt (scenarios S1, S3 simulated, S4, S11, S18).
+ * Create-only write, duplicate vs collision, single attempt.
  * The mocked operations stand for OpenSearchRestTemplate; the real client structure is covered by
  * {@code OpenSearchClientErrorStubServerTest}, {@code OpenSearchAnalysisRepositoryClientFailureTest} and the integration tests.
  */
-@DisplayName("OpenSearchAnalysisRepository.saveIfAbsent (task 3.5)")
+@DisplayName("OpenSearchAnalysisRepository.saveIfAbsent")
 class OpenSearchAnalysisRepositoryCreateTest {
 
     private static final IndexCoordinates INDEX = IndexCoordinates.of("ai-analysis-reports");
@@ -100,7 +100,7 @@ class OpenSearchAnalysisRepositoryCreateTest {
     // ── duplicate (redelivery) ────────────────────────────────────────────────
 
     @Test
-    @DisplayName("S1: the same event again -> 409 -> existing document equal -> DUPLICATE_IGNORED, nothing is written besides the CREATE attempt")
+    @DisplayName("the same event again -> 409 -> existing document equal -> DUPLICATE_IGNORED, nothing is written besides the CREATE attempt")
     void redeliveryIsADuplicate() {
         PersistableAnalysis analysis = persistable();
         when(operations.index(any(IndexQuery.class), eq(INDEX))).thenReturn("id").thenThrow(statusFailure(RestStatus.CONFLICT));
@@ -116,7 +116,7 @@ class OpenSearchAnalysisRepositoryCreateTest {
     }
 
     @Test
-    @DisplayName("S11: an already DISMISSED document is still a duplicate of its original event and is not touched")
+    @DisplayName("an already DISMISSED document is still a duplicate of its original event and is not touched")
     void dismissedDocumentIsStillADuplicate() {
         PersistableAnalysis analysis = persistable();
         AiAnalysisDocument stored = AiAnalysisDocument.from(analysis);
@@ -160,7 +160,7 @@ class OpenSearchAnalysisRepositoryCreateTest {
 
     // ── collision ─────────────────────────────────────────────────────────────
 
-    @ParameterizedTest(name = "S4: stored {0} differs -> collision naming it, stored document untouched")
+    @ParameterizedTest(name = "stored {0} differs -> collision naming it, stored document untouched")
     @ValueSource(strings = {"verdict", "namespace", "rootCauseAnalysis", "recommendedActions", "mcpToolsUsed",
             "mcpContextAvailable", "modelUsed", "sourceEventTimestamp"})
     void differentContentIsACollision(String field) {
@@ -215,10 +215,10 @@ class OpenSearchAnalysisRepositoryCreateTest {
         assertThatThrownBy(() -> repository.saveIfAbsent(persistable())).isInstanceOf(PersistenceAccessDeniedException.class);
     }
 
-    // ── failures: one attempt, typed, original cause kept (S15, S18) ───────────
+    // ── failures: one attempt, typed, original cause kept ─────────────────────
 
     @Test
-    @DisplayName("S18: a failure makes exactly one write attempt, no sleeping, and is propagated typed with its cause")
+    @DisplayName("a failure makes exactly one write attempt, no sleeping, and is propagated typed with its cause")
     void failuresAreSingleAttemptAndPropagated() {
         record Case(RuntimeException failure, Class<? extends RuntimeException> expected) { }
         List<Case> cases = List.of(
@@ -249,7 +249,7 @@ class OpenSearchAnalysisRepositoryCreateTest {
     }
 
     @Test
-    @DisplayName("H-15: the client translation failure is transient, keeps the NullPointerException as cause and does not try to fetch")
+    @DisplayName("the client translation failure is transient, keeps the NullPointerException as cause and does not try to fetch")
     void clientTranslationFailure() {
         NullPointerException npe = new NullPointerException("status() is null");
         npe.setStackTrace(new StackTraceElement[]{new StackTraceElement(
@@ -264,7 +264,7 @@ class OpenSearchAnalysisRepositoryCreateTest {
     }
 
     @Test
-    @DisplayName("any other NullPointerException is not the H-15 failure: it is unclassified-transient without the dedicated diagnostics")
+    @DisplayName("any other NullPointerException is not the client translation failure: it is unclassified-transient without the dedicated diagnostics")
     void otherNullPointerExceptionIsNotTheClientTranslationFailure() {
         try (var logs = new com.platform.analyzer.infrastructure.integration.LogCapture(OpenSearchFailureTranslator.class)) {
             when(operations.index(any(IndexQuery.class), eq(INDEX))).thenThrow(new NullPointerException("application bug"));

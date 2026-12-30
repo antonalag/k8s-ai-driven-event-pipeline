@@ -10,7 +10,7 @@ import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Task 2.5: determinism, format and millisecond truncation of {@link AnalysisId}. */
+/** Determinism, format and millisecond truncation of {@link AnalysisId}. */
 class AnalysisIdProperties {
 
     @Provide

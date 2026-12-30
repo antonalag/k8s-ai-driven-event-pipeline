@@ -24,8 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Characterization of the real wire format of the two message kinds that share the
- * {@code ai-analysis-events} topic. Task 1.2 of {@code opensearch-persistence-reliability}
- * (closes V2; supports V3 and Requirement 5.4 – 5.6).
+ * {@code ai-analysis-events} topic: how each listener configuration reads both kinds, how {@code Instant} is
+ * encoded, and which rule tells a lifecycle event from an analysis event.
  *
  * <p>The serializer and deserializers are configured exactly as in {@code application.properties}
  * and in the {@code @KafkaListener} properties of the two listeners: the producer uses Spring Kafka's
@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>This test characterizes current behavior; it does not change production code.
  */
-@DisplayName("Wire format of ai-analysis-events payloads (task 1.2)")
+@DisplayName("Wire format of ai-analysis-events payloads")
 class EventWireFormatCharacterizationTest {
 
     private static final Instant ANALYZED_AT = Instant.parse("2026-07-30T10:15:30.123456789Z");
@@ -110,7 +110,7 @@ class EventWireFormatCharacterizationTest {
                 .isEqualTo(AnalysisLifecycleEvent.class.getName());
     }
 
-    // ── eventType discriminator facts (Requirement 5.4, 5.5) ───────────────────
+    // ── eventType discriminator facts ───────────────────
 
     @Test
     @DisplayName("eventType is present only on the lifecycle payload")
@@ -123,7 +123,7 @@ class EventWireFormatCharacterizationTest {
         assertThat(analysis.has("eventType")).isFalse();
     }
 
-    // ── Instant encoding (Requirement 5.6, V3) ────────────────────────────────
+    // ── Instant encoding ──────────────────────────────────────────────────────
 
     @Test
     @DisplayName("Instant is written as numeric epoch seconds with nine fraction digits, not ISO-8601")
@@ -171,7 +171,7 @@ class EventWireFormatCharacterizationTest {
     }
 
     @Test
-    @DisplayName("Missing analyzedAt deserializes to null (basis of Requirement 1.4)")
+    @DisplayName("Missing analyzedAt deserializes to null")
     void missingAnalyzedAtIsNull() throws IOException {
         String withoutAnalyzedAt = fixture("ai-analysis-event.json")
                 .replace("\"analyzedAt\":1785406530.123456789,", "");
@@ -179,10 +179,10 @@ class EventWireFormatCharacterizationTest {
         assertThat(deserialize(withoutAnalyzedAt, AiAnalysisEvent.class).analyzedAt()).isNull();
     }
 
-    // ── cross-consumption by the two listeners (V2, R8, R10) ───────────────────
+    // ── cross-consumption by the two listeners ─────────────────────────────────
 
     @Test
-    @DisplayName("V2: a lifecycle payload read with the storage listener config becomes an AiAnalysisEvent with null analyzedAt and verdict")
+    @DisplayName("a lifecycle payload read with the storage listener config becomes an AiAnalysisEvent with null analyzedAt and verdict")
     void lifecyclePayloadReadByStorageListenerConfig() throws IOException {
         // The producer also writes __TypeId__=AnalysisLifecycleEvent; the listener ignores it.
         RecordHeaders headers = new RecordHeaders();
@@ -215,7 +215,7 @@ class EventWireFormatCharacterizationTest {
         assertThat("LIFECYCLE_CHANGE".equals(seenByLifecycle.eventType())).isFalse();
     }
 
-    // ── JSON tree target for the storage listener (task 4.1 mechanism) ─────────
+    // ── JSON tree target for the storage listener ─────────
 
     @Test
     @DisplayName("JsonDeserializer can target JsonNode and the eventType rule separates the two kinds")
@@ -230,13 +230,13 @@ class EventWireFormatCharacterizationTest {
     }
 
     /**
-     * FINDING (task 1.2): the JsonNode produced by the listener's JsonDeserializer holds fractional
+     * Observed behavior: the JsonNode produced by the listener's JsonDeserializer holds fractional
      * seconds as a double. At 1.7e9 seconds a double has a resolution of about 240 ns, so converting that
      * tree to AiAnalysisEvent loses sub-millisecond digits and can change the epoch-millisecond value
      * used in the document ID.
      */
     @Test
-    @DisplayName("FINDING: converting the JsonNode produced by the default deserializer loses nanosecond precision and can change epoch millis")
+    @DisplayName("converting the JsonNode produced by the default deserializer loses nanosecond precision and can change epoch millis")
     void jsonNodeFromDefaultDeserializerLosesPrecision() throws IOException {
         ObjectMapper mapper = JacksonUtils.enhancedObjectMapper();
 
@@ -257,7 +257,7 @@ class EventWireFormatCharacterizationTest {
 
     /**
      * Mechanism that keeps the exact value: read the payload as bytes/String and parse it with a mapper
-     * that reads floats as BigDecimal. This is the fallback named in design section 7.3.
+     * that reads floats as BigDecimal.
      */
     @Test
     @DisplayName("A tree parsed with USE_BIG_DECIMAL_FOR_FLOATS keeps nanoseconds and the same epoch millis as the direct path")
@@ -287,7 +287,7 @@ class EventWireFormatCharacterizationTest {
         assertThat(isAnalysisEvent(mapper.readTree("{\"podName\":\"p\"}"))).isTrue();
     }
 
-    /** The rule of Requirement 5.4: a non-null {@code eventType} means "not an analysis event". */
+    /** The discriminating rule: a non-null {@code eventType} means "not an analysis event". */
     private static boolean isAnalysisEvent(JsonNode payload) {
         return payload.isObject() && !payload.hasNonNull("eventType");
     }

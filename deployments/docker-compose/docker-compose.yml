@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# Local Kafka Infrastructure — Phase 2 / Milestone 4
+# Local Kafka Infrastructure
 #
 # Mode:    KRaft (no Zookeeper)
 # Image:   confluentinc/cp-kafka:7.6.1

@@ -2,7 +2,6 @@
 
 /**
  * Unit tests for AIDiagnosisPanel component
- * Validates: Requirements 6.2, 6.3, 6.5, 6.7, 7.1
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';

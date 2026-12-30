@@ -18,7 +18,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.8 (contract 1.1.0): formal check, on a real HTTP scrape of {@code /actuator/prometheus}
+ * Formal check, on a real HTTP scrape of {@code /actuator/prometheus}
  * in each exposition format, of every approved {@code seriesBudget} (sum of the samples of the families of one
  * {@code frameworkMetrics} entry), of {@code empiricalCount}, of the VERIFIED availability of the entries exported by
  * the slice, and of the own-metric sample counts. Entries with a {@code null} budget are not asserted (no approved
@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(classes = MetricsScrapeSlice.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureObservability(tracing = false)
-@DisplayName("Approved series budgets and declared own-metric samples on a real scrape (20.2.8)")
+@DisplayName("Approved series budgets and declared own-metric samples on a real scrape")
 class ApprovedSeriesBudgetScrapeTest {
 
     static final String RESILIENCE4J = "resilience4j.circuitbreaker.*";
@@ -45,7 +45,7 @@ class ApprovedSeriesBudgetScrapeTest {
         MetricsContract.FrameworkEntry entry = contract.frameworkEntry(RESILIENCE4J).orElseThrow();
         assertThat(entry.seriesBudget()).as("approved budget").isNotNull();
         List<Sample> samples = exposition.samplesWithPrefix(entry.prometheusPrefixes());
-        System.out.printf("[20.2.8] %s %s: %d samples (seriesBudget %d) per family %s%n", RESILIENCE4J, accept,
+        System.out.printf("[series-budget] %s %s: %d samples (seriesBudget %d) per family %s%n", RESILIENCE4J, accept,
                 samples.size(), entry.seriesBudget(), exposition.samplesPerFamily().entrySet().stream()
                         .filter(e -> entry.prometheusPrefixes().stream().anyMatch(e.getKey()::startsWith)).toList());
         assertThat(samples).isNotEmpty();
@@ -110,14 +110,14 @@ class ApprovedSeriesBudgetScrapeTest {
             Set<String> names = metric.isTimer()
                     ? Set.of(p + "_bucket", p + "_count", p + "_sum", p + "_max") : Set.of(p);
             int exported = exposition.samples(s -> names.contains(s.name())).size();
-            System.out.printf("[20.2.8] %s %s: %d samples (expectedSeries %d)%n",
+            System.out.printf("[series-budget] %s %s: %d samples (expectedSeries %d)%n",
                     metric.prometheusName(), accept, exported, metric.expectedSeries());
             assertThat(exported).as(metric.name()).isEqualTo(metric.expectedSeries());
             declaredTotal += metric.expectedSeries();
         }
         int ownTotal = exposition.samples(s -> s.name().startsWith(PipelineMetricsScrapeConformanceTest.OWN_PREFIX))
                 .size();
-        System.out.printf("[20.2.8] pipeline_* %s: %d samples (sum of expectedSeries %d)%n",
+        System.out.printf("[series-budget] pipeline_* %s: %d samples (sum of expectedSeries %d)%n",
                 accept, ownTotal, declaredTotal);
         assertThat(ownTotal).isEqualTo(declaredTotal);
     }

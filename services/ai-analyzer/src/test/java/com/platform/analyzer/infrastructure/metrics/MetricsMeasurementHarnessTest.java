@@ -64,7 +64,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /**
- * pipeline-observability 20.2.8/20.2.9: measurement harness with the embedded broker of {@code spring-kafka-test}
+ * Measurement harness with the embedded broker of {@code spring-kafka-test}
  * (3 partitions per topic, as on the Compose stack), the three real listeners ({@link PodEventConsumer},
  * {@link AiAnalysisStorageConsumer}, {@link AnalysisLifecycleConsumer}), the real producer adapter
  * ({@link KafkaMessagingAdapter}), {@link KafkaErrorHandlerConfig} (not modified, no DLQ instrumentation), the own and
@@ -78,9 +78,9 @@ import static org.awaitility.Awaitility.await;
  * after the last consumer start; scrape again (stable); stop the lifecycle container and scrape (consumer stopped).
  * Before the stable scrape one GET to an unmapped path of the application port produces the HTTP family (no
  * controller in the slice; GET only). Raw scrapes and a summary are written to {@code build/metrics-measurement/}.
- * On the stable scrape, in each format, every approved {@code seriesBudget} and {@code empiricalCount} of contract
- * 1.1.0 is asserted, every VERIFIED entry and every {@code verifiedNames} entry must be present, and no family may be
- * duplicated or matched by two entries; {@code null} budgets are recorded, not asserted (Requirement 13.2).
+ * On the stable scrape, in each format, every approved {@code seriesBudget} and {@code empiricalCount} of the
+ * contract is asserted, every VERIFIED entry and every {@code verifiedNames} entry must be present, and no family may be
+ * duplicated or matched by two entries; {@code null} budgets are recorded, not asserted.
  */
 @Tag("measurement")
 @SpringBootTest(classes = MetricsMeasurementHarnessTest.Harness.class,
@@ -91,7 +91,7 @@ import static org.awaitility.Awaitility.await;
                 "platform.messaging.type=kafka"})
 @EmbeddedKafka(partitions = 3, topics = {"k8s-pod-events", "ai-analysis-events"})
 @AutoConfigureObservability(tracing = false)
-@DisplayName("Metrics measurement harness, embedded Kafka (20.2.8 / 20.2.9)")
+@DisplayName("Metrics measurement harness, embedded Kafka")
 class MetricsMeasurementHarnessTest {
 
     /** Two refresh cycles of Micrometer KafkaMetrics (REFRESH_INTERVAL 60 s in micrometer-core 1.15.11) plus margin. */
@@ -185,7 +185,7 @@ class MetricsMeasurementHarnessTest {
                 : " " + MetricsScrapeSlice.REGISTRATION_FAILURES.stream().limit(20).toList()));
         Files.write(dir.resolve("embedded-summary.txt"), summary, StandardCharsets.UTF_8);
 
-        // contract 1.1.0, per exposition format, on the stable scrape
+        // the contract, per exposition format, on the stable scrape
         for (Map.Entry<String, PrometheusExposition> byFormat : stableByFormat.entrySet()) {
             Map<String, Integer> counts = FrameworkContractAssertions.assertApprovedBudgets(contract,
                     byFormat.getValue(), byFormat.getKey());

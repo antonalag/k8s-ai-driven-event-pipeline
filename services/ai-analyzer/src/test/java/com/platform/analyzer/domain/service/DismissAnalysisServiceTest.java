@@ -28,7 +28,6 @@ import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for {@link DismissAnalysisService}.
- * Requirements: 4.1, 4.2, 4.3, 4.4, 4.5
  */
 @ExtendWith(MockitoExtension.class)
 class DismissAnalysisServiceTest {

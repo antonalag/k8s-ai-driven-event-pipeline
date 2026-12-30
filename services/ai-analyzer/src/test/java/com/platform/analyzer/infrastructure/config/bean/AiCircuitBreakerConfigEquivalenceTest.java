@@ -13,13 +13,13 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.6 (R5): the AI circuit breaker built from the new {@code aiCircuitBreakerRegistry} bean
+ * The AI circuit breaker built from the new {@code aiCircuitBreakerRegistry} bean
  * has the same configuration as the one built by the code before the split (replicated below with the same property
  * values), compared through getters and through behavior where no getter exists.
  */
 class AiCircuitBreakerConfigEquivalenceTest {
 
-    /** Replica of the configuration built by {@code ResilienceConfig.aiCircuitBreaker} before 20.2.6. */
+    /** Replica of the configuration built by {@code ResilienceConfig.aiCircuitBreaker} before the dedicated registry bean existed. */
     private static CircuitBreakerConfig configBeforeTheSplit() {
         return CircuitBreakerConfig.custom()
                 .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)

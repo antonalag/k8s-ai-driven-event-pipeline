@@ -50,7 +50,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 
 /**
- * Tasks 4.3–4.4 against a REAL OpenSearch: the lifecycle adapter on the service's own Spring Data repository.
+ * The lifecycle adapter against a REAL OpenSearch on the service's own Spring Data repository.
  * The version conflicts are real: a competing writer changes the document between the adapter's read and its
  * write (a hook on the repository's {@code findById}), and OpenSearch itself rejects the stale write with HTTP 409
  * ({@code OptimisticLockingFailureException}). Nothing here simulates the server's answer.
@@ -186,7 +186,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S17: a legacy document without status is treated as PENDING and updated")
+    @DisplayName("a legacy document without status is treated as PENDING and updated")
     void legacyDocumentWithoutStatusIsPending() {
         withFixture(f -> {
             f.create();
@@ -203,7 +203,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S9: a missing document is reported as TARGET_NOT_FOUND and is NOT created")
+    @DisplayName("a missing document is reported as TARGET_NOT_FOUND and is NOT created")
     void missingDocumentIsNotCreated() {
         withFixture(f -> {
             assertThat(f.count()).isZero();
@@ -218,7 +218,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S11/S10: a terminal status is never left or replaced; the late analysis event and a replay find the same state")
+    @DisplayName("a terminal status is never left or replaced; the late analysis event and a replay find the same state")
     void terminalStatusIsPreserved() {
         withFixture(f -> {
             f.direct().updateStatus("late-pod-1785406530123", AnalysisStatus.DISMISSED, T1, "early");   // before the document exists
@@ -266,7 +266,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     // ── real version conflicts ────────────────────────────────────────────────
 
     @Test
-    @DisplayName("S7 (deterministic): a competitor makes the document REMEDIATED between the read and the write; OpenSearch rejects the stale write (409), the adapter re-reads once and the terminal status survives")
+    @DisplayName("Deterministic: a competitor makes the document REMEDIATED between the read and the write; OpenSearch rejects the stale write (409), the adapter re-reads once and the terminal status survives")
     void conflictWithOppositeTerminalStatus() {
         withFixture(f -> {
             f.create();
@@ -291,7 +291,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S6 (deterministic): a competitor applies the SAME status between read and write; the loser reports ALREADY_APPLIED and does not overwrite resolvedAt")
+    @DisplayName("Deterministic: a competitor applies the SAME status between read and write; the loser reports ALREADY_APPLIED and does not overwrite resolvedAt")
     void conflictWithSameTerminalStatus() {
         withFixture(f -> {
             f.create();
@@ -329,7 +329,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S8: the conflict persists after the single re-read -> TransientPersistenceException, bounded to two reads and two writes, nothing applied and the competitor's changes intact")
+    @DisplayName("the conflict persists after the single re-read -> TransientPersistenceException, bounded to two reads and two writes, nothing applied and the competitor's changes intact")
     void persistentConflictIsTransientAndBounded() {
         withFixture(f -> {
             f.create();
@@ -377,12 +377,11 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S6/S7 (real threads, 30 documents): two writers race on the same document; exactly one applies, the other is ALREADY_APPLIED or REJECTED_TERMINAL, the final state is the winner's, and no writer fails")
+    @DisplayName("Real threads, 30 documents: two writers race on the same document; exactly one applies, the other is ALREADY_APPLIED or REJECTED_TERMINAL, the final state is the winner's, and no writer fails")
     void twoConcurrentWritersNeverLoseOrRevertAStatus() {
         withFixture(f -> {
             SpyRepository spyA = new SpyRepository(f.real());
             SpyRepository spyB = new SpyRepository(f.real());
-            int conflicts = 0;
             for (int i = 0; i < 30; i++) {
                 boolean opposite = i % 2 == 0;
                 Instant analyzedAt = ANALYZED_AT.plusMillis(1000L * (i + 1));
@@ -413,8 +412,77 @@ class OpenSearchLifecycleRepositoryAdapterIT {
                 assertThat(r.first().currentStatus()).isEqualTo(AnalysisStatus.valueOf(doc.getStatus()));
                 assertThat(r.second().currentStatus()).isEqualTo(AnalysisStatus.valueOf(doc.getStatus()));
             }
-            conflicts = spyA.writeFailures.size() + spyB.writeFailures.size();
-            System.out.println("EVIDENCE lifecycle-race: 30 races, real version conflicts observed by the writers = " + conflicts);
+        });
+    }
+
+    /**
+     * Forces the interleaving that the natural race above may or may not produce: each writer waits, right after its
+     * read and before its write, until the other writer has read too (a barrier in the repository's read hook). Both
+     * writes therefore carry the same {@code _seq_no}/{@code _primary_term}; OpenSearch accepts the first and rejects
+     * the second with a real 409. The loser's single re-read is not held (the hook is used once) and sees the
+     * winner's terminal status. Which writer wins is not determined and is not asserted.
+     */
+    @Test
+    @DisplayName("Two writers that read the same version (10 documents): OpenSearch accepts exactly one write and rejects the other "
+            + "with a real version conflict; the loser re-reads once, writes nothing more and reports ALREADY_APPLIED or REJECTED_TERMINAL")
+    void twoWritersReadingTheSameVersionProduceExactlyOneRealConflict() {
+        withFixture(f -> {
+            SpyRepository spyA = new SpyRepository(f.real());
+            SpyRepository spyB = new SpyRepository(f.real());
+            for (int i = 0; i < 10; i++) {
+                boolean opposite = i % 2 == 0;
+                Instant analyzedAt = ANALYZED_AT.plusMillis(1000L * (i + 1));
+                String pod = "same-version-pod-" + i;
+                f.creator().saveIfAbsent(f.analysis(pod, analyzedAt));
+                String id = PersistableAnalysis.fromEvent(new AiAnalysisEvent(pod, "ns", "v", "r", List.of(), List.of(), false, "m", analyzedAt, null)).id().value();
+                AnalysisStatus statusA = AnalysisStatus.DISMISSED;
+                AnalysisStatus statusB = opposite ? AnalysisStatus.REMEDIATED : AnalysisStatus.DISMISSED;
+
+                CyclicBarrier bothRead = new CyclicBarrier(2);
+                Runnable awaitTheOtherRead = () -> {
+                    try {
+                        bothRead.await(30, TimeUnit.SECONDS);
+                    } catch (Exception e) {
+                        throw new IllegalStateException("the other writer did not complete its read", e);
+                    }
+                };
+                spyA.afterNextRead.set(awaitTheOtherRead);
+                spyB.afterNextRead.set(awaitTheOtherRead);
+                int readsBefore = spyA.reads.get() + spyB.reads.get();
+                int writesBefore = spyA.writes.get() + spyB.writes.get();
+                int failuresBefore = spyA.writeFailures.size() + spyB.writeFailures.size();
+
+                RaceResult r;
+                try {
+                    r = race(f, spyA, spyB, id, statusA, statusB);
+                } catch (Exception e) {
+                    throw new AssertionError("a writer failed on document " + i, e);
+                }
+
+                List<Throwable> newFailures = new ArrayList<>(spyA.writeFailures);
+                newFailures.addAll(spyB.writeFailures);
+                assertThat(newFailures.size() - failuresBefore)
+                        .as("document %d: exactly one stale write rejected by OpenSearch", i).isEqualTo(1);
+                assertThat(spyA.writes.get() + spyB.writes.get() - writesBefore)
+                        .as("document %d: the winner's write and the loser's rejected write, nothing else", i).isEqualTo(2);
+                assertThat(spyA.reads.get() + spyB.reads.get() - readsBefore)
+                        .as("document %d: one read per writer plus the loser's single re-read", i).isEqualTo(3);
+                assertThat(newFailures.subList(failuresBefore, newFailures.size()))
+                        .allSatisfy(e -> assertThat(e).isInstanceOf(OptimisticLockingFailureException.class));
+
+                List<LifecycleUpdateOutcome> outcomes = List.of(r.first().outcome(), r.second().outcome());
+                assertThat(outcomes.stream().filter(o -> o == LifecycleUpdateOutcome.APPLIED).count())
+                        .as("document %d: exactly one writer applies", i).isEqualTo(1);
+                LifecycleUpdateOutcome loser = outcomes.stream().filter(o -> o != LifecycleUpdateOutcome.APPLIED).findFirst().orElseThrow();
+                assertThat(loser).isEqualTo(opposite ? LifecycleUpdateOutcome.REJECTED_TERMINAL : LifecycleUpdateOutcome.ALREADY_APPLIED);
+                boolean aWon = r.first().outcome() == LifecycleUpdateOutcome.APPLIED;
+                AiAnalysisDocument doc = f.stored(id);
+                assertThat(doc.getStatus()).isEqualTo((aWon ? statusA : statusB).name());
+                assertThat(doc.getResolvedAt()).isEqualTo(aWon ? T1 : T2);
+                assertThat(doc.getResolutionReason()).isEqualTo(aWon ? "A" : "B");
+                assertThat(r.first().currentStatus()).isEqualTo(AnalysisStatus.valueOf(doc.getStatus()));
+                assertThat(r.second().currentStatus()).isEqualTo(AnalysisStatus.valueOf(doc.getStatus()));
+            }
         });
     }
 
@@ -438,7 +506,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S13: the status became terminal after the service read the document; save() raises AnalysisAlreadyResolvedException (HTTP 409) and writes nothing")
+    @DisplayName("the status became terminal after the service read the document; save() raises AnalysisAlreadyResolvedException (HTTP 409) and writes nothing")
     void saveAfterTheStatusBecameTerminal() {
         withFixture(f -> {
             f.create();
@@ -457,7 +525,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S13 with a real conflict: the terminal status is written between save()'s read and write; the stale write is rejected by OpenSearch and save() re-reads and raises AnalysisAlreadyResolvedException")
+    @DisplayName("With a real conflict: the terminal status is written between save()'s read and write; the stale write is rejected by OpenSearch and save() re-reads and raises AnalysisAlreadyResolvedException")
     void saveRacingWithATerminalWriter() {
         withFixture(f -> {
             f.create();
@@ -475,7 +543,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S19: the document disappeared after the service read it; save() raises AnalysisNotFoundException (HTTP 404) and creates nothing")
+    @DisplayName("the document disappeared after the service read it; save() raises AnalysisNotFoundException (HTTP 404) and creates nothing")
     void saveAfterTheDocumentDisappeared() {
         withFixture(f -> {
             f.create();
@@ -512,7 +580,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     // ── the lifecycle listener on the real adapter ────────────────────────────
 
     @Test
-    @DisplayName("S9/S10: an event for a document that does not exist yet fails transiently and creates nothing; replayed after the analysis exists it applies")
+    @DisplayName("an event for a document that does not exist yet fails transiently and creates nothing; replayed after the analysis exists it applies")
     void outOfOrderEventThenReplay() {
         withFixture(f -> {
             com.platform.analyzer.infrastructure.adapter.inbound.messaging.AnalysisLifecycleConsumer consumer =
@@ -538,7 +606,7 @@ class OpenSearchLifecycleRepositoryAdapterIT {
     }
 
     @Test
-    @DisplayName("S12: after a REST dismissal, the lifecycle event it publishes is ALREADY_APPLIED and resolvedAt written by REST is preserved")
+    @DisplayName("after a REST dismissal, the lifecycle event it publishes is ALREADY_APPLIED and resolvedAt written by REST is preserved")
     void restDismissalEchoDoesNotRewriteResolvedAt() {
         withFixture(f -> {
             f.create();

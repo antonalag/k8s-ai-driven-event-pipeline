@@ -7,7 +7,6 @@ import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 import com.platform.analyzer.domain.model.valueobject.KubernetesEvent;
 import com.platform.analyzer.infrastructure.config.jackson.SpringObjectMapperFixture;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.client.RestClient;
@@ -19,10 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * T3 (pipeline-observability 20.2.0), Ollama: no field of the LLM JSON controls the structural origin.
+ * Ollama: no field of the LLM JSON controls the structural origin.
  * Uses the application's Spring {@code ObjectMapper}; the production adapter is not modified.
  */
-@Tag("Feature: pipeline-observability")
 class OllamaLlmOriginGuardTest {
 
     private static final KubernetesEvent EVENT =

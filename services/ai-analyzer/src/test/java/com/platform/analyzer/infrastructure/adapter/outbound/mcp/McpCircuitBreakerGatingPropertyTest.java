@@ -24,15 +24,11 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 /**
  * Property-based tests for MCP circuit breaker gating behavior.
  *
- * Property 1: Circuit breaker state determines MCP invocation and result fields
- * Property 2: Sequential MCP tool invocation order
- * Property 3: Partial success produces correct EnrichedContext
- *
- * Validates: Requirements 5.1, 5.2, 5.4, 5.5, 5.6, 6.2, 6.3
+ * Circuit breaker state determines MCP invocation and result fields
+ * Sequential MCP tool invocation order
+ * Partial success produces correct EnrichedContext
  */
-@Tag("Feature: e2e-validation-diagnostic-calibration, Property 1: Circuit breaker state determines MCP invocation and result fields")
-@Tag("Feature: e2e-validation-diagnostic-calibration, Property 2: Sequential MCP tool invocation order")
-@Tag("Feature: e2e-validation-diagnostic-calibration, Property 3: Partial success produces correct EnrichedContext")
+@Label("Circuit breaker state determines MCP invocation and result fields; Sequential MCP tool invocation order; Partial success produces correct EnrichedContext")
 class McpCircuitBreakerGatingPropertyTest {
 
     private static final String BASE_URL = "http://mcp-server:3001";
@@ -81,13 +77,11 @@ class McpCircuitBreakerGatingPropertyTest {
         return Arbitraries.of("CLOSED", "HALF_OPEN");
     }
 
-    // ─── Property 1: Circuit breaker state determines MCP invocation and result fields ───
+    // ─── Circuit breaker state determines MCP invocation and result fields ───
 
     /**
-     * Property 1a: When circuit breaker is OPEN, ResilientMcpContextAdapter returns
+     * When circuit breaker is OPEN, ResilientMcpContextAdapter returns
      * EnrichedContext.EMPTY with empty toolsUsed and mcpContextAvailable = false.
-     *
-     * Validates: Requirements 5.1, 5.5
      */
     @Property(tries = 100)
     void openCircuitBreakerReturnsEmptyContextWithoutMcpInvocation(
@@ -123,10 +117,8 @@ class McpCircuitBreakerGatingPropertyTest {
     }
 
     /**
-     * Property 1b: When circuit breaker is CLOSED or HALF_OPEN, MCP tools are invoked
+     * When circuit breaker is CLOSED or HALF_OPEN, MCP tools are invoked
      * (delegate is called) and can produce non-empty results.
-     *
-     * Validates: Requirements 5.1, 5.5
      */
     @Property(tries = 100)
     void closedOrHalfOpenCircuitBreakerInvokesMcpTools(
@@ -176,17 +168,15 @@ class McpCircuitBreakerGatingPropertyTest {
         server.verify();
     }
 
-    // ─── Property 2: Sequential MCP tool invocation order ────────────────────────
+    // ─── Sequential MCP tool invocation order ────────────────────────
 
     /**
-     * Property 2: Tools invoked in exact sequence describe_pod → get_events → get_logs,
+     * Tools invoked in exact sequence describe_pod → get_events → get_logs,
      * regardless of individual tool success/failure.
      *
      * The MockRestServiceServer enforces strict ordering — responses are consumed sequentially.
      * If invocation order differed from expectations, the test would fail because the
      * mocked responses are position-dependent.
-     *
-     * Validates: Requirements 5.2
      */
     @Property(tries = 100)
     void mcpToolsInvokedInSequentialOrder(
@@ -224,13 +214,11 @@ class McpCircuitBreakerGatingPropertyTest {
         assertThat(result.toolsUsed()).containsExactlyElementsOf(expectedToolsUsed);
     }
 
-    // ─── Property 3: Partial success produces correct EnrichedContext ─────────────
+    // ─── Partial success produces correct EnrichedContext ─────────────
 
     /**
-     * Property 3a: For any combination of success/failure across 3 tools,
+     * For any combination of success/failure across 3 tools,
      * EnrichedContext has non-null fields only for successful tools.
-     *
-     * Validates: Requirements 5.4, 5.6, 6.2, 6.3
      */
     @Property(tries = 100)
     void partialSuccessProducesCorrectEnrichedContextFields(
@@ -278,10 +266,8 @@ class McpCircuitBreakerGatingPropertyTest {
     }
 
     /**
-     * Property 3b: mcpToolsUsed contains only successful tool names
+     * mcpToolsUsed contains only successful tool names
      * and mcpContextAvailable = mcpToolsUsed.size() > 0.
-     *
-     * Validates: Requirements 5.4, 5.6, 6.2, 6.3
      */
     @Property(tries = 100)
     void partialSuccessToolsUsedAndContextAvailableAreCorrect(
@@ -330,10 +316,8 @@ class McpCircuitBreakerGatingPropertyTest {
     }
 
     /**
-     * Property 3c: toolsUsed is always a subset of {"describe_pod", "get_events", "get_logs"}
+     * toolsUsed is always a subset of {"describe_pod", "get_events", "get_logs"}
      * with size between 0 and 3.
-     *
-     * Validates: Requirements 5.4, 5.6, 6.2, 6.3
      */
     @Property(tries = 100)
     void toolsUsedIsAlwaysValidSubset(

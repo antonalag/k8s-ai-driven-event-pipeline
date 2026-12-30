@@ -1,5 +1,4 @@
 // Unit tests for AuditLogView component
-// Validates: Requirements 3.1, 3.2, 3.7, 3.8, 3.10
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';

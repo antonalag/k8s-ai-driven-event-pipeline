@@ -6,10 +6,9 @@ import java.util.List;
 
 /**
  * Structured output contract for the AI Analyzer.
- * Extended in Phase 15 with additive MCP intelligence fields.
- * Extended with modelUsed tracking for audit log history.
- * Extended with the structural {@link AnalysisOrigin} (pipeline-observability, R4): an in-process signal set by
- * the application, never by the AI provider output, and never serialized.
+ * Carries additive MCP intelligence fields ({@code mcpToolsUsed}, {@code mcpContextAvailable}), the model that
+ * produced it ({@code modelUsed}, shown in the audit log history), and the structural {@link AnalysisOrigin}: an
+ * in-process signal set by the application, never by the AI provider output, and never serialized.
  */
 public record AiAnalysis(
         String podName,

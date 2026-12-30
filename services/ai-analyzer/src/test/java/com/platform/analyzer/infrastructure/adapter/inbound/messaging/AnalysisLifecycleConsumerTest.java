@@ -29,7 +29,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Tasks 4.5 and 6.2: the lifecycle listener validates before any I/O, completes on business results, raises a
+ * The lifecycle listener validates before any I/O, completes on business results, raises a
  * transient failure for a missing target and never swallows a failure.
  */
 @ExtendWith(MockitoExtension.class)
@@ -64,7 +64,7 @@ class AnalysisLifecycleConsumerTest {
     }
 
     @Test
-    @DisplayName("S12: ALREADY_APPLIED and REJECTED_TERMINAL are business results: the listener completes normally")
+    @DisplayName("ALREADY_APPLIED and REJECTED_TERMINAL are business results: the listener completes normally")
     void businessResultsCompleteNormally() {
         when(repository.updateStatus(anyString(), any(), any(), any()))
                 .thenReturn(new LifecycleUpdateResult(LifecycleUpdateOutcome.ALREADY_APPLIED, AnalysisStatus.DISMISSED))
@@ -75,7 +75,7 @@ class AnalysisLifecycleConsumerTest {
     }
 
     @Test
-    @DisplayName("S9: a missing target is a TRANSIENT failure carrying what is needed to replay the event")
+    @DisplayName("a missing target is a TRANSIENT failure carrying what is needed to replay the event")
     void missingTargetIsTransient() {
         when(repository.updateStatus(anyString(), any(), any(), any())).thenReturn(LifecycleUpdateResult.targetNotFound());
 

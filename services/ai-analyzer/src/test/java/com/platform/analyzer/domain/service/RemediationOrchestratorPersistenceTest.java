@@ -35,11 +35,11 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Tasks 3.6/3.7 (route L; scenarios S14, S23, S24, S25, S26): the HEALTHY verdict written after a successful
+ * The HEALTHY verdict written after a successful
  * remediation is create-only, its identity instant comes from the injected clock, a failure never changes the
  * remediation result and is never silent (structured ERROR log and counter), and there is NO recovery of any kind.
  */
-@DisplayName("RemediationOrchestrator persistence (route L)")
+@DisplayName("RemediationOrchestrator HEALTHY verdict persistence")
 class RemediationOrchestratorPersistenceTest {
 
     private static final Instant NOW = Instant.parse("2026-07-30T10:15:30.123456789Z");
@@ -77,7 +77,7 @@ class RemediationOrchestratorPersistenceTest {
     }
 
     @Test
-    @DisplayName("S25: persists create-only through saveIfAbsent with the clock instant, no source timestamp, deterministic id")
+    @DisplayName("persists create-only through saveIfAbsent with the clock instant, no source timestamp, deterministic id")
     void usesTheInjectedClock() {
         when(repository.saveIfAbsent(any())).thenReturn(PersistenceOutcome.CREATED);
 
@@ -98,7 +98,7 @@ class RemediationOrchestratorPersistenceTest {
     }
 
     @Test
-    @DisplayName("S26: a duplicate is not a failure: INFO, no ERROR, counters untouched")
+    @DisplayName("a duplicate is not a failure: INFO, no ERROR, counters untouched")
     void duplicateIsNotAFailure() {
         when(repository.saveIfAbsent(any())).thenReturn(PersistenceOutcome.DUPLICATE_IGNORED);
         try (LogCapture logs = new LogCapture(RemediationOrchestrator.class)) {
@@ -110,7 +110,7 @@ class RemediationOrchestratorPersistenceTest {
     }
 
     @Test
-    @DisplayName("S23/S24: transient, permanent, access-denied, collision and unexpected failures: result unchanged, one structured ERROR each, matching counter, one call and nothing else")
+    @DisplayName("transient, permanent, access-denied, collision and unexpected failures: result unchanged, one structured ERROR each, matching counter, one call and nothing else")
     void failuresAreVisibleAndNeverRecovered() {
         record Case(RuntimeException failure, String expectedClass) { }
         Case[] cases = {

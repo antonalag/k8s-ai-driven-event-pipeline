@@ -14,13 +14,11 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Document-shape checks of the enriched AI analysis persistence (requirements 6.1-6.4 of
- * e2e-validation-diagnostic-calibration). No OpenSearch is needed.
+ * Document-shape checks of the enriched AI analysis persistence (MCP metadata and labels). No OpenSearch is needed.
  *
- * <p>The tests of that spec that asserted three internal retry attempts, silent failure after the retries and
- * an id derived from the clock were removed with the behavior they described (opensearch-persistence-reliability,
- * task 6.1); their successors are {@code OpenSearchAnalysisRepositoryCreateTest}, {@code AiAnalysisDocumentIdPropertyTest}
- * and {@code PersistenceNoRetryArchitectureTest}.
+ * <p>Create-only writes, the absence of internal retries and the clock-free document id are covered by
+ * {@code OpenSearchAnalysisRepositoryCreateTest}, {@code AiAnalysisDocumentIdPropertyTest} and
+ * {@code PersistenceNoRetryArchitectureTest}.
  */
 @DisplayName("OpenSearch Persistence document shape")
 class OpenSearchPersistenceIntegrationTest {
@@ -28,7 +26,7 @@ class OpenSearchPersistenceIntegrationTest {
     private static final Instant ANALYZED_AT = Instant.parse("2026-07-30T10:15:30.123Z");
 
     @Test
-    @DisplayName("MCP metadata fields persisted correctly (Req 6.1, 6.2, 6.3)")
+    @DisplayName("MCP metadata fields persisted correctly")
     void mcpMetadataFieldsPersistedCorrectly() {
         List<String> mcpTools = List.of("describe_pod", "get_events");
         AiAnalysis analysis = new AiAnalysis(
@@ -48,7 +46,7 @@ class OpenSearchPersistenceIntegrationTest {
     }
 
     @Test
-    @DisplayName("Labels field initialized as empty HashMap that can be populated (Req 6.4)")
+    @DisplayName("Labels field initialized as empty HashMap that can be populated")
     void labelsFieldInitializedAsEmptyHashMap() {
         AiAnalysis analysis = new AiAnalysis(
                 "chaos-crashloop-pod",

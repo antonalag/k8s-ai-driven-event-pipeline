@@ -1,6 +1,6 @@
 /**
  * Tests for ExecuteActionButton component.
- * Validates: Requirements 11.1-11.7 (button states, transitions, disabled logic)
+ * Covers button states, transitions and disabled logic.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';

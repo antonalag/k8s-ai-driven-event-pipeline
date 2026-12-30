@@ -5,7 +5,6 @@ import { createQueryWrapper } from '../test-utils/queryWrapper';
 
 /**
  * Unit tests for App Shell composition
- * Validates: Requirements 7.1, 8.5
  */
 
 const MOCK_ANALYSES = [
@@ -51,7 +50,7 @@ function renderApp() {
 }
 
 describe('App Shell composition', () => {
-  describe('Requirement 8.5: All utility classes use kd- prefix', () => {
+  describe('All utility classes use kd- prefix', () => {
     it('all Tailwind utility classes in the App Shell use the kd- prefix', async () => {
       const { container } = renderApp();
 
@@ -120,7 +119,7 @@ describe('App Shell composition', () => {
     });
   });
 
-  describe('Requirement 7.1: Staggered reveal animation delays', () => {
+  describe('Staggered reveal animation delays', () => {
     it('content panels have card-enter animation class', async () => {
       const { container } = renderApp();
 
@@ -173,7 +172,7 @@ describe('App Shell composition', () => {
     });
   });
 
-  describe('Requirement 7.1: Flexbox layout structure', () => {
+  describe('Flexbox layout structure', () => {
     it('root container uses kd-flex class', async () => {
       const { container } = renderApp();
 

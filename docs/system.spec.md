@@ -22,6 +22,9 @@ The system will be built incrementally across isolated, contract-backed layers:
 ## 3. Non-Negotiable SDD Rules
 1. **Contract-First:** NO Java code shall be written without a prior data schema (JSON Schema / AsyncAPI) acting as a strict contract.
 2. **Structured AI:** The AI agent is strictly forbidden from returning free-text responses; its outputs must be validated against a predefined schema.
+3. **Code Describes Behavior, Not Process:** Source code, tests, scripts, configuration and product output (alerts, dashboards, log and error messages) describe the domain, behavior, invariants and technical reasons. They do not cite development-process references: requirement, acceptance-criterion, task, phase, milestone, review, finding, known-limitation or technical-debt identifiers, nor spec names used as provenance. When a limitation or decision matters to the reader, state it directly and self-sufficiently. Test names (`@DisplayName`, `@Label`, `describe`, `it`) state the behavior or invariant they check. Comments explain why, not when or for which task. Traceability between requirements, tasks and decisions lives in the specs, ADRs, `CHANGELOG.md` and project documentation. Committed tests do not print diagnostics that only document a task.
+   - **Not process references (preserve):** identifiers the product uses operationally, even when they coincide with a document or spec name, for example the Grafana dashboard `uid` and the Prometheus rule group `pipeline-observability`, API paths, topic, metric and label names, tags that drive build tasks (`integration`, `measurement`), and paths that tests load (contracts, schemas, fixtures).
+   - Contractual literals change only by explicit decision and a contract version bump. The rule applies to new and modified code and does not justify refactors outside the authorized scope.
 
 ## 4. Roadmap Status
 

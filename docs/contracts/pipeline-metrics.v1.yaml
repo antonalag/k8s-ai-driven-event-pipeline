@@ -1,14 +1,11 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# Pipeline Metrics Contract v1.1.0 — Phase 20 (Observability & Metrics)
+# Pipeline Metrics Contract v1.1.2
 #
-# Produced by task 20.0.3 of spec `pipeline-observability` from the draft
-# `specs/pipeline-metrics.v1.yaml` (input only, not authoritative), applying
-# `design.md` §10 and owner decisions F20-D1…D19.
-#
-# STATUS: APPROVED by the owner on 2026-12-29 (task 20.0.5). This file is
-# normative from the closure of task 20.0.5. v1.1.0 (tasks 20.2.8 / 20.2.9) records
-# the measured framework families, their availability and the budgets supported by
-# evidence (spec pipeline-observability, evidence.md §23); it changes no own metric.
+# Normative contract of the metrics exposed by ai-analyzer: the own `pipeline.*`
+# metrics, the Resilience4j circuit-breaker metrics and the measured framework
+# families (availability and series budgets). Approval and validity are recorded
+# in `status`, `approvedOn`, `approvedBy` and `normativeFrom`; the version history
+# is in `history`.
 #
 # Conventions
 #   - Micrometer names use dots; Prometheus names are derived by the Prometheus
@@ -21,19 +18,32 @@
 #   - Three states are never mixed: persisted (OpenSearch call returned),
 #     hand-off (messaging port call returned without throwing) and broker
 #     acknowledgement (asynchronous send callback). Broker acknowledgement is
-#     NOT measured by this contract (TD-1).
+#     NOT measured by this contract: asynchronous send failures are not observed.
 # ──────────────────────────────────────────────────────────────────────────────
 contract: pipeline-metrics
-version: 1.1.0
+version: 1.1.2
 service: ai-analyzer
 status: approved
-normativeAfter: "task 20.0.5 of spec pipeline-observability (owner review and closure)"
-derivedFrom:
-  draft: specs/pipeline-metrics.v1.yaml
-  draftMd5: f7643fce0d27499c04e42961eb0439f5
-
+approvedOn: 2026-12-29
+approvedBy: owner
+normativeFrom: 2026-12-29   # binding for the service and its consumers from this date
+history:
+  - version: 1.0.0
+    date: 2026-12-29
+    summary: Own metrics, label policy, common tags and exposure rules.
+  - version: 1.1.0
+    date: 2026-12-30
+    summary: Measured framework metric families, availability and series budgets; no own metric changed.
+  - version: 1.1.1
+    date: 2026-12-30
+    summary: Editorial. Removed development-process references and clarified limitations; no change to metrics, labels, label values, types, units or buckets.
+  - version: 1.1.2
+    date: 2026-12-30
+    summary: Editorial. Clarified the VERIFIED availability definition and the maxLabelCombinations definition; no change to metrics, labels, label values, types, units, buckets or budgets.
 versioning:
   scheme: semver
+  patch:
+    - Editorial or clarifying changes (wording, comments, provenance metadata) that do not alter metrics, labels, label values, types, units, histogram buckets or behavior.
   minor:
     - Adding a compatible metric.
     - Adding a value to a closed label set.
@@ -51,7 +61,7 @@ registration:
     - RemediationMetricsPort
     - DismissalMetricsPort
     - MessagingHandoffMetricsPort
-    - RemediationVerdictMetricsPort   # pre-existing; unchanged
+    - RemediationVerdictMetricsPort
   adapterPackage: infrastructure/adapter/outbound/metrics
   preRegistration: >
     Meters with closed label sets are registered at construction so that every
@@ -64,7 +74,7 @@ labelPolicy:
   # Scope: `forbiddenLabels`, `ownMetrics` and the allowlist rule apply to the
   # own metrics `pipeline.*` (section `metrics`) only. Framework metrics are
   # governed by the labels and filters declared in their own entry of section
-  # `frameworkMetrics` (filters per F20-D9, set in task 20.2.8); `forbiddenLabels`
+  # `frameworkMetrics` (filters declared in each entry); `forbiddenLabels`
   # does not apply to them.
   # For own metrics, labels are an allowlist per metric: any label or label
   # value not listed in this contract is a contract violation.
@@ -85,9 +95,13 @@ labelPolicy:
   ownMetrics:
     unit: maxLabelCombinations
     definition: >
-      Number of distinct combinations of label values of one own metric (one
-      Micrometer meter per combination), not counting the common tag.
-      Normative.
+      Maximum number of distinct combinations of label values of one own
+      metric (one Micrometer meter per combination), not counting the common
+      tag. Normative. With `registration.preRegistration`, every combination
+      of the closed label sets is registered, so the maximum is at least the
+      product of the numbers of allowed values. It counts meters, not
+      exported samples: a Timer exports several samples per combination
+      (see `expectedSeries`).
     maxPerMetric: 50
   frameworkMetrics:
     unit: seriesBudget
@@ -105,9 +119,14 @@ labelPolicy:
       meters without a reviewed budget change.
     availability:
       VERIFIED: >
-        observed on /actuator/prometheus in the environments and conditions
-        documented by the verifying task (evidence.md); it does not guarantee
-        that a series is permanently present (series can depend on traffic,
+        exported on /actuator/prometheus of a running ai-analyzer, in both
+        exposition formats (Prometheus text 0.0.4 and OpenMetrics 1.0.0); the
+        embedded-broker measurement harness of the repository asserts, on its
+        stable scrape and in both formats, that every VERIFIED entry exports
+        at least one sample, or every name of its `verifiedNames` when present.
+        An optional `verification` field of an entry describes how that entry
+        was measured. It does not guarantee that a series is permanently
+        present (series can depend on traffic,
         on the client lifecycle or on time since start). When `verifiedNames`
         is present, VERIFIED applies only to the listed names and every other
         name of the entry is UNVERIFIED; otherwise it applies to the families
@@ -116,8 +135,8 @@ labelPolicy:
         not observed on the running service; must not be used by a dashboard
         or alert until verified.
   expectedSeries: >
-    Informative. Verified on the exported samples in task 20.2.8 (90 own
-    samples in both exposition formats); not a budget.
+    Informative. Verified on the exported samples (90 own samples in both
+    exposition formats); not a budget.
 
 metrics:
   # ── Event flow ──────────────────────────────────────────────────────────────
@@ -245,8 +264,8 @@ metrics:
       Synchronous failures of a messaging-port call: publish() of an analysis
       or HEALTHY verdict (`analysis_verdict`) or publishLifecycleEvent() after
       a persisted dismissal (`lifecycle_change`). The exception keeps
-      propagating unchanged. DOES NOT DETECT ASYNCHRONOUS BROKER FAILURES
-      (TD-1): a record accepted by the producer and later lost is not counted.
+      propagating unchanged. DOES NOT DETECT ASYNCHRONOUS BROKER FAILURES:
+      a record accepted by the producer and later lost is not counted.
     labels:
       event_kind:
         allowed: [analysis_verdict, lifecycle_change]
@@ -260,12 +279,11 @@ metrics:
     unit: failures
     description: >
       Failures to persist the HEALTHY verdict written by RemediationOrchestrator
-      after a successful remediation (Route L). It does not count dismissal
+      after a successful remediation (HEALTHY verdict persistence). It does not count dismissal
       persistence failures (those are pipeline.dismissals{outcome=error}).
       DUPLICATE_IGNORED is not a failure and does not increment it. There is
-      no automatic or manual recovery of the missing document (KL-1); this
-      metric only makes the failure visible. Pre-existing metric, incorporated
-      without any change to its implementation.
+      no automatic or manual recovery of the missing document; this metric
+      only makes the failure visible.
     labels:
       failure_class:
         allowed: [transient, permanent, collision]
@@ -300,8 +318,8 @@ frameworkMetrics:
     dependency: io.github.resilience4j:resilience4j-micrometer:2.2.0
     seriesBudget: 72
     analyticalCount: "48 meters / 66 samples (binder source v2.2.0)"
-    empiricalCount: 66   # exported samples, both formats: slice test, embedded broker, Compose stack (20.2.8); 48 meters / 66 measurements on SimpleMeterRegistry (20.2.6)
-    verification: done in task 20.2.8 (evidence.md §23)
+    empiricalCount: 66   # exported samples, both formats: slice test, embedded broker, Compose stack; 48 meters / 66 measurements on SimpleMeterRegistry
+    verification: measured on a real /actuator/prometheus scrape (text 0.0.4 and OpenMetrics 1.0.0) of the slice test, the embedded broker and the Compose stack
     availability: VERIFIED
 
   - family: jvm.*
@@ -406,7 +424,7 @@ frameworkMetrics:
       exception: framework-provided exception simple name (`none` on success)
     description: >
       Synchronous KafkaTemplate send observations (hand-off to the producer);
-      not a broker acknowledgement (TD-1). 3 samples per result/exception
+      not a broker acknowledgement. 3 samples per result/exception
       combination; the `result=success, exception=none` series is registered
       (count 0) before the first send; failure combinations appear only after
       a failure (not observed).
@@ -417,17 +435,17 @@ frameworkMetrics:
 deferred:
   - name: pipeline.dlq.published
     reason: >
-      Deferred to the future Kafka reliability spec (F20-D19). Would count
+      Deferred until the Kafka reliability work is specified. Would count
       records entering a dead letter topic; it does not represent retained
-      backlog. Not part of contract v1.0.0.
+      backlog. Not part of this contract.
   - name: pipeline.dlq.publish.failures
-    reason: Deferred to the future Kafka reliability spec (F20-D19). Not part of contract v1.0.0.
+    reason: Deferred until the Kafka reliability work is specified. Not part of this contract.
 
 outOfScope:
-  - Asynchronous broker acknowledgement of producer sends (TD-1)
-  - Dead letter topic instrumentation (Kafka reliability spec)
-  - Retained DLT records and broker-side consumer-group lag (kafka-exporter, optional increment 20.6)
-  - Alert notification delivery (Phase 21)
+  - Asynchronous broker acknowledgement of producer sends (send failures reported after the call returns are not observed)
+  - Dead letter topic instrumentation
+  - Retained DLT records and broker-side consumer-group lag (kafka-exporter)
+  - Alert notification delivery (no Alertmanager exists)
   - MCP server metrics
   - k8s-collector metrics
   - End-to-end event-to-dashboard latency

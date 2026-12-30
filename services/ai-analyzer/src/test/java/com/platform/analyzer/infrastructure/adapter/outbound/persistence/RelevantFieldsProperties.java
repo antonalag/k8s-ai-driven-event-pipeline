@@ -15,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Task 3.5 (moved from 2.5): for any two records with the same id that differ in exactly one relevant field the
+ * For any two records with the same id that differ in exactly one relevant field the
  * comparison reports a collision naming that field; equal records, or records that differ only inside the same
  * millisecond, report none.
  */

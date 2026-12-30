@@ -35,18 +35,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.7, layer 1 (Micrometer, {@link SimpleMeterRegistry}): every own metric of the approved
+ * Every own metric of the approved
  * contract, read with SnakeYAML, against the six real adapters registered with the contract's common tags. All
  * expected names, types, labels, closed sets, limits and buckets come from the contract; only the domain enums used
  * to drive the ports are referenced. Exported Prometheus names are verified on a real HTTP scrape in
  * {@link PipelineMetricsScrapeConformanceTest}.
  */
-@DisplayName("Own metrics conform to the approved contract (SimpleMeterRegistry, 20.2.7)")
+@DisplayName("Own metrics conform to the approved contract (SimpleMeterRegistry)")
 class PipelineMetricsContractConformanceTest {
 
     private static final String OWN_PREFIX = "pipeline.";
@@ -103,15 +105,46 @@ class PipelineMetricsContractConformanceTest {
         }
     }
 
+    private static final Pattern SEMVER = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)");
+
+    private static int compareVersions(String a, String b) {
+        Matcher x = SEMVER.matcher(a);
+        Matcher y = SEMVER.matcher(b);
+        if (!x.matches() || !y.matches()) {
+            throw new AssertionError("not a semantic version: " + (x.matches() ? b : a));
+        }
+        for (int g = 1; g <= 3; g++) {
+            int c = Integer.compare(Integer.parseInt(x.group(g)), Integer.parseInt(y.group(g)));
+            if (c != 0) {
+                return c;
+            }
+        }
+        return 0;
+    }
+
     private List<Meter> meters(String name) {
         return registry.getMeters().stream().filter(m -> m.getId().getName().equals(name)).toList();
     }
 
     @Test
-    @DisplayName("the contract is the approved v1.1.0 with the eight own metrics, including the pre-existing one")
+    @DisplayName("the contract is an approved, binding 1.x release (1.1 or later) with a consistent history and the eight own metrics")
     void contractIsTheApprovedOne() {
         assertThat(contract.status()).isEqualTo("approved");
-        assertThat(contract.version()).isEqualTo("1.1.0");
+        Matcher version = SEMVER.matcher(contract.version());
+        assertThat(version.matches()).as("semantic version %s", contract.version()).isTrue();
+        assertThat(Integer.parseInt(version.group(1))).as("major version").isEqualTo(1);
+        assertThat(Integer.parseInt(version.group(2))).as("minor version (framework metrics exist since 1.1)")
+                .isGreaterThanOrEqualTo(1);
+        assertThat(contract.approvedOn()).as("approvedOn").isNotNull();
+        assertThat(contract.normativeFrom()).as("normativeFrom").isNotNull()
+                .isAfterOrEqualTo(contract.approvedOn());
+        assertThat(contract.approvedBy()).as("approvedBy").isNotBlank();
+        List<String> history = contract.historyVersions();
+        assertThat(history).as("history").isNotEmpty().doesNotHaveDuplicates();
+        assertThat(history.get(history.size() - 1)).as("last history entry").isEqualTo(contract.version());
+        assertThat(history).as("history versions strictly increasing")
+                .isSortedAccordingTo(PipelineMetricsContractConformanceTest::compareVersions);
+        assertThat(contract.versioningCategories()).contains("patch", "minor", "major");
         assertThat(contract.ownMetrics()).hasSize(8);
         assertThat(contract.ownMetrics()).extracting(MetricsContract.OwnMetric::name)
                 .contains("pipeline.remediation.verdict.persistence.failures")
@@ -236,7 +269,7 @@ class PipelineMetricsContractConformanceTest {
         for (HandoffEventKind k : withNull(HandoffEventKind.values())) {
             calls.add(() -> handoff.failure(k));
         }
-        // the pre-existing adapter is not modified (D4); only the values of its closed set are passed
+        // the remediation-verdict adapter is used as is; only the values of its closed set are passed
         for (FailureClass f : FailureClass.values()) {
             calls.add(() -> verdict.recordHealthyVerdictPersistenceFailure(f));
         }

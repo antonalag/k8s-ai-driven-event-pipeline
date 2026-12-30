@@ -34,10 +34,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Task 4.2 (scenarios S16, S29 at the listener): the storage listener with the real serializer fixtures of task 1.2.
+ * The storage listener with the real serializer fixtures (output of the producer's serializer).
  * The listener never swallows a failure and keeps the timestamp and the id of the direct path exactly.
  */
-@DisplayName("AiAnalysisStorageConsumer (tasks 4.1b and 4.2)")
+@DisplayName("AiAnalysisStorageConsumer")
 class AiAnalysisStorageConsumerTest {
 
     private AiAnalysisRepositoryPort repository;
@@ -84,7 +84,7 @@ class AiAnalysisStorageConsumerTest {
     }
 
     @Test
-    @DisplayName("S29 at the listener: for 1785406530.123999999 the id equals the direct path's (…123), not the double path's (…124)")
+    @DisplayName("At the listener: for 1785406530.123999999 the id equals the direct path's (…123), not the double path's (…124)")
     void boundaryTimestampKeepsTheDirectPathId() throws IOException {
         byte[] payload = withAnalyzedAt("\"analyzedAt\":1785406530.123999999");
         when(repository.saveIfAbsent(any())).thenReturn(PersistenceOutcome.CREATED);
@@ -104,7 +104,7 @@ class AiAnalysisStorageConsumerTest {
     }
 
     @Test
-    @DisplayName("S16: a lifecycle payload, and any payload with a non-null eventType, creates nothing")
+    @DisplayName("a lifecycle payload, and any payload with a non-null eventType, creates nothing")
     void lifecyclePayloadIsSkipped() throws IOException {
         consumer.onAnalysisEvent(fixture("analysis-lifecycle-event.json"));
         consumer.onAnalysisEvent("{\"podName\":\"p\",\"eventType\":\"SOMETHING_ELSE\"}".getBytes(StandardCharsets.UTF_8));
@@ -121,7 +121,7 @@ class AiAnalysisStorageConsumerTest {
     }
 
     @Test
-    @DisplayName("S5: a payload without analyzedAt is rejected as invalid; the time is not completed and nothing is written")
+    @DisplayName("a payload without analyzedAt is rejected as invalid; the time is not completed and nothing is written")
     void missingAnalyzedAtIsRejected() throws IOException {
         byte[] payload = new String(fixture("ai-analysis-event.json"), StandardCharsets.UTF_8)
                 .replace("\"analyzedAt\":1785406530.123456789,", "").getBytes(StandardCharsets.UTF_8);

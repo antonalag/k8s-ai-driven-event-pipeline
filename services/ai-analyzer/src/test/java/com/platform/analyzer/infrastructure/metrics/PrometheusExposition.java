@@ -10,7 +10,7 @@ import java.util.TreeMap;
 import java.util.function.Predicate;
 
 /**
- * pipeline-observability 20.2.7/20.2.8: parser of a Prometheus exposition (text format 0.0.4 or OpenMetrics 1.0.0).
+ * Parser of a Prometheus exposition (text format 0.0.4 or OpenMetrics 1.0.0).
  * A <em>sample</em> is one non-comment, non-blank line; it belongs to the <em>family</em> whose {@code # TYPE} name is
  * the longest prefix of the sample name followed by a suffix valid for the exposition formats ({@code _total},
  * {@code _count}, {@code _sum}, {@code _bucket}, {@code _created}, {@code _info} or none). Duplicated {@code # TYPE}

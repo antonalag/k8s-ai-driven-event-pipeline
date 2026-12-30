@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * Micrometer counter {@code pipeline.messaging.handoff.failures}: both event kinds registered at construction.
- * Counts synchronous failures only (TD-1). The common tag {@code application} comes from the registry configuration
+ * Counts synchronous failures only: an asynchronous Kafka send failure is only logged by the producer callback and is neither propagated nor counted. The common tag {@code application} comes from the registry configuration
  * and is not set here.
  */
 @Component

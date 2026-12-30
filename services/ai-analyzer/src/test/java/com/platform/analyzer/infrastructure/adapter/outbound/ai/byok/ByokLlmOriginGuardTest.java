@@ -8,7 +8,6 @@ import com.platform.analyzer.domain.model.valueobject.KubernetesEvent;
 import com.platform.analyzer.infrastructure.config.jackson.SpringObjectMapperFixture;
 import com.platform.analyzer.infrastructure.config.properties.ByokProperties;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.client.RestClient;
@@ -23,10 +22,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * T3 (pipeline-observability 20.2.0), BYOK: no field of the LLM JSON controls the structural origin.
+ * BYOK: no field of the LLM JSON controls the structural origin.
  * Uses the application's Spring {@code ObjectMapper}; the production adapter is not modified.
  */
-@Tag("Feature: pipeline-observability")
 class ByokLlmOriginGuardTest {
 
     private static final KubernetesEvent EVENT =
