@@ -12,7 +12,9 @@ Automation scripts for platform bootstrapping, validation, and smoke testing.
 | `smoke-test.sh` | Platform health verification |
 | `remediation-smoke-test.sh` | E2E remediation API contract validation |
 | `mcp-smoke-test.sh` | MCP Server JSON-RPC endpoint verification |
-| `security-audit.sh` | Container image vulnerability scanning |
+| `security-audit.sh` | Container image vulnerability scanning; static and runtime checks of the observability overlay |
+| `check-dashboard-contract.py` | Static check of the Grafana dashboard against the metrics contract 1.1.0 |
+| `check-alert-rules-contract.py` | Static check of the Prometheus alert rules against the metrics contract 1.1.0 and the approved alert semantics |
 | `audit-output.txt` | Latest security audit results |
 
 ---
@@ -110,3 +112,31 @@ Runs container image scanning using Trivy or equivalent tooling. Results are per
 ```bash
 bash scripts/security-audit.sh
 ```
+
+---
+
+## check-dashboard-contract.py
+
+Parses the provisioned dashboard `deployments/grafana/dashboards/pipeline-overview.json` and every PromQL expression, and checks metric names, labels and closed label values against `docs/contracts/pipeline-metrics.v1.yaml` (1.1.0). It rejects metrics outside the contract, deferred metrics and `kafka_*` names outside `verifiedNames`, and requires all panels of `design.md` §7 with their explanatory notes.
+
+### Usage
+
+```bash
+python3 scripts/check-dashboard-contract.py              # exit 0 = conforms
+python3 scripts/check-dashboard-contract.py --self-test  # also applies controlled mutations, all must be rejected
+```
+
+Requires Python 3 and PyYAML.
+
+---
+
+## check-alert-rules-contract.py
+
+Checks `deployments/prometheus/rules/pipeline-alerts.yml` against `docs/contracts/pipeline-metrics.v1.yaml` (1.1.0), reusing the PromQL analysis of `check-dashboard-contract.py`: metrics, labels and closed values must exist in the contract; counters only inside `increase()`/`rate()`; exactly the four approved alerts with their expression, `for` and severity; annotations that only use labels the expression produces and keep the documented limitations; `rule_files` present, no `alerting` block, rules mounted read-only.
+
+```bash
+python3 scripts/check-alert-rules-contract.py              # exit 0 = conforms
+python3 scripts/check-alert-rules-contract.py --self-test  # also applies controlled mutations, all must be rejected
+```
+
+Requires Python 3 and PyYAML.

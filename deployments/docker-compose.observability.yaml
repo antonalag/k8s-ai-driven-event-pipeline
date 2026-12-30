@@ -1,0 +1,102 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Observability overlay — Prometheus + Grafana (pipeline-observability 20.3)
+#
+# NOT included from docker-compose.yaml. It is loaded only when requested, and
+# its services additionally sit behind the `observability` profile, so the
+# regular stack, the smoke tests and CI never need the variables below.
+#
+# Required variable (no default, by design): GF_SECURITY_ADMIN_PASSWORD
+#   export GF_SECURITY_ADMIN_PASSWORD='<choose-a-strong-password>'
+#
+# Start:
+#   docker compose -f deployments/docker-compose.yaml \
+#     -f deployments/docker-compose.observability.yaml \
+#     --profile observability --env-file .env up -d --wait
+# Stop (same files and profile; add -v to also delete prometheus/grafana data):
+#   docker compose -f deployments/docker-compose.yaml \
+#     -f deployments/docker-compose.observability.yaml \
+#     --profile observability down
+#
+# Exposure: Prometheus publishes no host port. Grafana listens on 127.0.0.1:3002
+# only. The ai-analyzer management port 8083 stays internal to platform-net.
+# ──────────────────────────────────────────────────────────────────────────────
+services:
+  prometheus:
+    image: prom/prometheus:v3.13.7@sha256:51c6c8c4b7866c76507995b1a16559e32ea8e96a75f77aba60d681ff40a973b9
+    container_name: prometheus
+    profiles: ["observability"]
+    # Native image user (nobody). No `ports:` on purpose: reachable only on platform-net.
+    user: "65534:65534"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-7d}"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:9090/-/healthy || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - platform-net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+    read_only: true
+    tmpfs:
+      - /tmp:uid=65534,gid=65534
+    security_opt:
+      - no-new-privileges:true
+  grafana:
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    container_name: grafana
+    profiles: ["observability"]
+    # Native image user (472).
+    user: "472:472"
+    ports:
+      - "127.0.0.1:3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GF_SECURITY_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GF_SECURITY_ADMIN_PASSWORD:?GF_SECURITY_ADMIN_PASSWORD must be exported (no default password exists)}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    networks:
+      - platform-net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+    read_only: true
+    tmpfs:
+      - /tmp:uid=472,gid=472
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  prometheus-data:
+    driver: local
+  grafana-data:
+    driver: local
