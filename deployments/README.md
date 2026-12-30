@@ -127,7 +127,7 @@ Grafana provisions the datasource `Prometheus` (uid `prometheus`) and the dashbo
 
 ### Alert rules
 
-`deployments/prometheus/rules/pipeline-alerts.yml` defines four alerts, evaluated every 15 s by Prometheus and visible through its API (`/api/v1/rules`, `/api/v1/alerts`) and UI (`/rules`, `/alerts`; the UI is not published to the host). Visibility inside Grafana was not verified and no Grafana alert panel was added. **No Alertmanager and no notification delivery exist** (Phase 21): the alerts only change state.
+`deployments/prometheus/rules/pipeline-alerts.yml` defines four alerts, evaluated every 15 s by Prometheus and visible through its API (`/api/v1/rules`, `/api/v1/alerts`) and UI (`/rules`, `/alerts`; the UI is not published to the host). The four rules are also listed, read-only, in Grafana (Alerting → Alert rules) through the provisioned Prometheus datasource: they are data-source-managed rules, so Grafana only displays them and neither manages nor evaluates them. While they are inactive, the `{{ $labels.* }}` templates of their annotations appear unrendered. No Grafana alert panel was added. **No Alertmanager and no notification delivery exist** (Phase 21): the alerts only change state.
 
 | Alert | Expression | `for` | Severity |
 |-------|------------|-------|----------|
