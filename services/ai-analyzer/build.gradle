@@ -39,6 +39,9 @@ dependencies {
 
     // Resilience4j — Circuit Breaker (Pipeline Resilience)
     implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.2.0'
+    // Resilience4j Micrometer binders (pipeline-observability 20.2.6); aligned with resilience4j-circuitbreaker 2.2.0,
+    // no Spring Boot starter
+    implementation 'io.github.resilience4j:resilience4j-micrometer:2.2.0'
 
     // Jackson Databind — required by JsonDeserializer to reconstruct KubernetesEvent records
     // spring-boot-starter does not pull the web stack, so jackson must be declared explicitly
@@ -60,10 +63,18 @@ dependencies {
     testImplementation 'org.testcontainers:junit-jupiter'
 }
 
+// Normative metrics contract read by the conformance tests (pipeline-observability 20.2.7). Declared as an input so
+// that a change of the contract alone re-runs the tests; the contract is never copied into the test resources.
+def metricsContract = rootProject.file('docs/contracts/pipeline-metrics.v1.yaml')
+tasks.withType(Test).configureEach {
+    systemProperty 'pipeline.metrics.contract', metricsContract.absolutePath
+    inputs.file(metricsContract).withPropertyName('pipelineMetricsContract').withPathSensitivity(PathSensitivity.NONE)
+}
 tasks.named('test') {
     useJUnitPlatform {
-        // Container-based tests run only through :integrationTest.
-        excludeTags 'integration'
+        // Container-based tests run only through :integrationTest; the metrics measurement harness only through
+        // :metricsMeasurement.
+        excludeTags 'integration', 'measurement'
     }
 }
 
@@ -77,4 +88,17 @@ tasks.register('integrationTest', Test) {
         includeTags 'integration'
     }
     shouldRunAfter tasks.named('test')
+}
+// Metrics measurement harness (JUnit tag "measurement", pipeline-observability 20.2.8/20.2.9): embedded Kafka broker,
+// waits at least two Kafka client-metrics refresh cycles (> 120 s). Not part of `test`, `integrationTest` or `check`.
+tasks.register('metricsMeasurement', Test) {
+    description = 'Measures exported metric families with an embedded Kafka broker (tag "measurement").'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'measurement'
+    }
+    systemProperty 'pipeline.metrics.measurement.dir', layout.buildDirectory.dir('metrics-measurement').get().asFile.absolutePath
+    outputs.upToDateWhen { false }
 }

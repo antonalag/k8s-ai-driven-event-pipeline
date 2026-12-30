@@ -1,13 +1,14 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# Pipeline Metrics Contract v1.0.0 — Phase 20 (Observability & Metrics)
+# Pipeline Metrics Contract v1.1.0 — Phase 20 (Observability & Metrics)
 #
 # Produced by task 20.0.3 of spec `pipeline-observability` from the draft
 # `specs/pipeline-metrics.v1.yaml` (input only, not authoritative), applying
 # `design.md` §10 and owner decisions F20-D1…D19.
 #
 # STATUS: APPROVED by the owner on 2026-12-29 (task 20.0.5). This file is
-# normative from the closure of task 20.0.5. No instrumentation implements it yet,
-# except the pre-existing metric pipeline.remediation.verdict.persistence.failures.
+# normative from the closure of task 20.0.5. v1.1.0 (tasks 20.2.8 / 20.2.9) records
+# the measured framework families, their availability and the budgets supported by
+# evidence (spec pipeline-observability, evidence.md §23); it changes no own metric.
 #
 # Conventions
 #   - Micrometer names use dots; Prometheus names are derived by the Prometheus
@@ -23,7 +24,7 @@
 #     NOT measured by this contract (TD-1).
 # ──────────────────────────────────────────────────────────────────────────────
 contract: pipeline-metrics
-version: 1.0.0
+version: 1.1.0
 service: ai-analyzer
 status: approved
 normativeAfter: "task 20.0.5 of spec pipeline-observability (owner review and closure)"
@@ -91,14 +92,32 @@ labelPolicy:
   frameworkMetrics:
     unit: seriesBudget
     definition: >
-      Maximum number of samples (non-comment lines) exported by
-      /actuator/prometheus for one metric family.
+      Maximum number of samples (non-comment, non-blank lines) exported by
+      /actuator/prometheus for all the Prometheus families matched by the
+      prometheusFamily patterns of one frameworkMetrics entry (sum over the
+      entry). It applies to each exposition format separately, Prometheus
+      text 0.0.4 and OpenMetrics 1.0.0; every sample line counts, including
+      `_created` samples if they are ever exported. `null` means that no
+      budget has been approved yet: it is neither zero nor unlimited, and no
+      test may assert a budget for that entry.
     rule: >
       No histogram or percentile distribution may be enabled for library
       meters without a reviewed budget change.
+    availability:
+      VERIFIED: >
+        observed on /actuator/prometheus in the environments and conditions
+        documented by the verifying task (evidence.md); it does not guarantee
+        that a series is permanently present (series can depend on traffic,
+        on the client lifecycle or on time since start). When `verifiedNames`
+        is present, VERIFIED applies only to the listed names and every other
+        name of the entry is UNVERIFIED; otherwise it applies to the families
+        of the entry.
+      UNVERIFIED: >
+        not observed on the running service; must not be used by a dashboard
+        or alert until verified.
   expectedSeries: >
-    Informative only. Values are inferences until verification P2 (exported
-    suffixes) is completed in task 20.2.8; they are not acceptance criteria.
+    Informative. Verified on the exported samples in task 20.2.8 (90 own
+    samples in both exposition formats); not a budget.
 
 metrics:
   # ── Event flow ──────────────────────────────────────────────────────────────
@@ -280,26 +299,51 @@ frameworkMetrics:
       bound exactly once.
     dependency: io.github.resilience4j:resilience4j-micrometer:2.2.0
     seriesBudget: 72
-    analyticalCount: "48 meters / 66 samples (inference until task 20.2.8)"
-    verification: required in task 20.2.8
+    analyticalCount: "48 meters / 66 samples (binder source v2.2.0)"
+    empiricalCount: 66   # exported samples, both formats: slice test, embedded broker, Compose stack (20.2.8); 48 meters / 66 measurements on SimpleMeterRegistry (20.2.6)
+    verification: done in task 20.2.8 (evidence.md §23)
+    availability: VERIFIED
 
-  - family: jvm.*, process.*, system.*
-    prometheusFamily: jvm_*, process_*, system_*
-    registeredBy: Spring Boot Actuator auto-configuration
-    seriesBudget: null   # measured in task 20.2.8, approved by the owner
-    availability: UNVERIFIED
+  - family: jvm.*
+    supersedes: "jvm.*, process.*, system.*"   # 1.0.0 entry split in 1.1.0
+    prometheusFamily: jvm_*
+    registeredBy: Spring Boot Actuator auto-configuration (JvmMetricsAutoConfiguration)
+    seriesBudget: null   # 59 samples measured; GC-dependent growth (one jvm_gc_pause combination = 3 samples) not yet bounded by a long-running measurement
+    availability: VERIFIED
+
+  - family: process.*
+    supersedes: "jvm.*, process.*, system.*"   # 1.0.0 entry split in 1.1.0
+    prometheusFamily: process_*
+    registeredBy: Spring Boot Actuator auto-configuration (SystemMetricsAutoConfiguration)
+    seriesBudget: 8      # 6 samples measured, no labels besides the common tag
+    availability: VERIFIED
+
+  - family: system.*
+    supersedes: "jvm.*, process.*, system.*"   # 1.0.0 entry split in 1.1.0
+    prometheusFamily: system_*
+    registeredBy: Spring Boot Actuator auto-configuration (SystemMetricsAutoConfiguration)
+    seriesBudget: 4      # 3 samples measured, no labels besides the common tag
+    availability: VERIFIED
 
   - family: http.server.requests
     prometheusFamily: http_server_requests_seconds
     labels:
       method: standard HTTP methods
-      uri: route template only (never a raw path)
+      uri: route template only (never a raw path); unmapped requests are recorded as `/**`
       status: HTTP status code
       outcome: Micrometer outcome class
       exception: framework-provided exception simple name (framework metric; allowed here because labelPolicy.forbiddenLabels applies to own metrics only)
+      error: framework-provided error name of the observation (only `none` observed); framework metric, same rule as `exception`
+    description: >
+      Requests to the application port only; requests to the management port
+      (health checks, Prometheus scrapes) are not recorded. 3 samples
+      (`_count`, `_sum`, `_max`) per label combination; the number of
+      combinations depends on the routes and outcomes actually served.
+      `http_server_requests_active_seconds` (long task timer) is exported by
+      the same auto-configuration and is not part of this entry.
     registeredBy: Spring Boot Actuator auto-configuration
-    seriesBudget: null   # measured in task 20.2.8, approved by the owner
-    availability: UNVERIFIED
+    seriesBudget: null   # traffic-dependent; the GET-only measurement covered the 2 GET routes of 4 plus `/**`
+    availability: VERIFIED
 
   - family: kafka.consumer.*, kafka.producer.*
     prometheusFamily: kafka_consumer_*, kafka_producer_*
@@ -307,16 +351,68 @@ frameworkMetrics:
       Kafka client metrics of the ai-analyzer consumers and producer, including
       CLIENT-OBSERVED record lag. This is not broker-side lag per group, it is
       absent while the consumer is down, and it does not provide total lag
-      visibility.
+      visibility. Meters are bound when a client is created and refreshed every
+      60 s (Micrometer KafkaMetrics): per-topic, per-partition and per-node meters
+      appear only after a refresh and only for assigned partitions, written
+      topics and contacted nodes; when a per-partition variant appears, the
+      client-level variant with fewer tags of the same name (for example
+      records_lag_max) is removed. A stopped consumer's meters are removed. The
+      absence of a lag series is therefore not zero lag. No MeterFilter is
+      applied.
+    labels:
+      client_id: one value per Kafka client (3 consumers, 1 producer)
+      kafka_version: client library version
+      spring_id: Spring client factory id
+      topic: per-topic and per-partition meters only
+      partition: per-partition meters only
+      node_id: per-node meters only
+    verifiedNames:
+      - kafka_consumer_fetch_manager_records_lag          # per client, topic, partition (after refresh)
+      - kafka_consumer_fetch_manager_records_lag_avg      # per client, topic, partition (after refresh)
+      - kafka_consumer_fetch_manager_records_lag_max      # per client before the first refresh; per client, topic, partition after it
+      - kafka_consumer_fetch_manager_records_lead         # per client, topic, partition (after refresh)
+      - kafka_consumer_fetch_manager_records_lead_avg     # per client, topic, partition (after refresh)
+      - kafka_consumer_fetch_manager_records_lead_min     # per client before the first refresh; per client, topic, partition after it
+      - kafka_consumer_fetch_manager_records_consumed_total
+      - kafka_consumer_coordinator_assigned_partitions
+      - kafka_consumer_last_poll_seconds_ago
+      - kafka_producer_record_send_total
+      - kafka_producer_record_error_total
+      - kafka_producer_record_retry_total
     registeredBy: MicrometerConsumerListener / MicrometerProducerListener added by Spring Boot KafkaMetricsAutoConfiguration
-    seriesBudget: null   # measured in task 20.2.8, approved by the owner
-    availability: UNVERIFIED   # names verified in task 20.2.9
+    seriesBudget: null   # depends on clients, topics, partitions, broker nodes and time since start; measured 543 samples (Compose, stable)
+    availability: VERIFIED   # for verifiedNames only; any other kafka_* name is UNVERIFIED
 
   - family: spring.kafka.listener
     prometheusFamily: spring_kafka_listener_*
+    labels:
+      name: listener container id (generated, e.g. org.springframework.kafka.KafkaListenerEndpointContainer#0-0; depends on declaration order)
+      result: success (observed) or failure (not observed)
+      exception: framework-provided exception simple name (`none` on success)
+    description: >
+      3 samples (`_count`, `_sum`, `_max`) per container and result/exception
+      combination. The `result=success, exception=none` series of a container
+      is registered (count 0) when the container starts and removed when it
+      stops; failure combinations appear only after a failure (not observed).
     registeredBy: Spring Kafka listener containers
-    seriesBudget: null   # measured in task 20.2.8, approved by the owner
-    availability: UNVERIFIED
+    seriesBudget: null   # 9 samples measured (3 containers, success only); failures add combinations
+    availability: VERIFIED
+
+  - family: spring.kafka.template
+    prometheusFamily: spring_kafka_template_*
+    labels:
+      name: KafkaTemplate bean name
+      result: success (observed) or failure (not observed)
+      exception: framework-provided exception simple name (`none` on success)
+    description: >
+      Synchronous KafkaTemplate send observations (hand-off to the producer);
+      not a broker acknowledgement (TD-1). 3 samples per result/exception
+      combination; the `result=success, exception=none` series is registered
+      (count 0) before the first send; failure combinations appear only after
+      a failure (not observed).
+    registeredBy: Spring Kafka KafkaTemplate (micrometer enabled by default)
+    seriesBudget: null   # 3 samples measured (success only); failures add combinations
+    availability: VERIFIED
 
 deferred:
   - name: pipeline.dlq.published

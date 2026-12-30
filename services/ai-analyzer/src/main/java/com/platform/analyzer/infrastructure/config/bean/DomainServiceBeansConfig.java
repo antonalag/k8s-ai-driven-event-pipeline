@@ -4,9 +4,12 @@ import com.platform.analyzer.domain.port.outbound.AiAnalysisRepositoryPort;
 import com.platform.analyzer.domain.port.outbound.AiLanguageModelPort;
 import com.platform.analyzer.domain.port.outbound.AnalysisLifecycleRepositoryPort;
 import com.platform.analyzer.domain.port.outbound.CircuitBreakerStatePort;
+import com.platform.analyzer.domain.port.outbound.DismissalMetricsPort;
 import com.platform.analyzer.domain.port.outbound.LifecycleMessagingPort;
 import com.platform.analyzer.domain.port.outbound.McpContextPort;
+import com.platform.analyzer.domain.port.outbound.MessagingHandoffMetricsPort;
 import com.platform.analyzer.domain.port.outbound.PipelineTracer;
+import com.platform.analyzer.domain.port.outbound.RemediationMetricsPort;
 import com.platform.analyzer.domain.port.outbound.RemediationPort;
 import com.platform.analyzer.domain.port.outbound.RemediationVerdictMetricsPort;
 import com.platform.analyzer.domain.service.DismissAnalysisService;
@@ -38,8 +41,10 @@ public class DomainServiceBeansConfig {
     @Bean
     public DismissAnalysisService dismissAnalysisService(
             AnalysisLifecycleRepositoryPort lifecycleRepository,
-            LifecycleMessagingPort messagingPort) {
-        return new DismissAnalysisService(lifecycleRepository, messagingPort);
+            LifecycleMessagingPort messagingPort,
+            DismissalMetricsPort dismissalMetrics,
+            MessagingHandoffMetricsPort handoffMetrics) {
+        return new DismissAnalysisService(lifecycleRepository, messagingPort, dismissalMetrics, handoffMetrics);
     }
 
     /** Source of the identity instant of locally generated analyses (injected so tests can fix it). */
@@ -53,7 +58,9 @@ public class DomainServiceBeansConfig {
             RemediationPort remediationPort,
             AiAnalysisRepositoryPort analysisRepository,
             Clock clock,
-            RemediationVerdictMetricsPort verdictMetrics) {
-        return new RemediationOrchestrator(remediationPort, analysisRepository, clock, verdictMetrics);
+            RemediationVerdictMetricsPort verdictMetrics,
+            RemediationMetricsPort remediationMetrics) {
+        return new RemediationOrchestrator(remediationPort, analysisRepository, clock, verdictMetrics,
+                remediationMetrics);
     }
 }

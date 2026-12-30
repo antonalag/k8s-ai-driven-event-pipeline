@@ -1,11 +1,15 @@
 package com.platform.analyzer.domain.model.valueobject;
 
+import com.platform.analyzer.domain.model.enums.AnalysisOrigin;
+
 import java.util.List;
 
 /**
  * Structured output contract for the AI Analyzer.
  * Extended in Phase 15 with additive MCP intelligence fields.
  * Extended with modelUsed tracking for audit log history.
+ * Extended with the structural {@link AnalysisOrigin} (pipeline-observability, R4): an in-process signal set by
+ * the application, never by the AI provider output, and never serialized.
  */
 public record AiAnalysis(
         String podName,
@@ -15,14 +19,28 @@ public record AiAnalysis(
         List<String> recommendedActions,
         List<String> mcpToolsUsed,
         boolean mcpContextAvailable,
-        String modelUsed
+        String modelUsed,
+        AnalysisOrigin origin
 ) {
     /**
      * Compact-canonical constructor — validates and defaults nullable fields.
+     * A {@code null} origin is normalized to {@link AnalysisOrigin#REGULAR}: a missing value never yields a
+     * degraded result.
      */
     public AiAnalysis {
         if (modelUsed == null || modelUsed.isBlank()) modelUsed = "unknown";
         if (mcpToolsUsed == null) mcpToolsUsed = List.of();
+        if (origin == null) origin = AnalysisOrigin.REGULAR;
+    }
+
+    /**
+     * Backward-compatible 8-arg constructor — preserves existing call sites. Origin is {@link AnalysisOrigin#REGULAR}.
+     */
+    public AiAnalysis(String podName, String namespace, String verdict,
+                      String rootCauseAnalysis, List<String> recommendedActions,
+                      List<String> mcpToolsUsed, boolean mcpContextAvailable, String modelUsed) {
+        this(podName, namespace, verdict, rootCauseAnalysis,
+             recommendedActions, mcpToolsUsed, mcpContextAvailable, modelUsed, AnalysisOrigin.REGULAR);
     }
 
     /**

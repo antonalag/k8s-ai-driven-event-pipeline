@@ -10,6 +10,7 @@ import com.platform.analyzer.domain.model.valueobject.PersistableAnalysis;
 import com.platform.analyzer.domain.model.valueobject.RemediationResult;
 import com.platform.analyzer.domain.port.outbound.AiAnalysisRepositoryPort;
 import com.platform.analyzer.domain.port.outbound.RemediationPort;
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerRemediationMetrics;
 import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerRemediationVerdictMetrics;
 import com.platform.analyzer.infrastructure.integration.LogCapture;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -56,7 +57,8 @@ class RemediationOrchestratorPersistenceTest {
         repository = mock(AiAnalysisRepositoryPort.class);
         registry = new SimpleMeterRegistry();
         orchestrator = new RemediationOrchestrator(remediationPort, repository,
-                Clock.fixed(NOW, ZoneOffset.UTC), new MicrometerRemediationVerdictMetrics(registry));
+                Clock.fixed(NOW, ZoneOffset.UTC), new MicrometerRemediationVerdictMetrics(registry),
+                new MicrometerRemediationMetrics(new SimpleMeterRegistry()));
         when(remediationPort.restartDeployment(any())).thenReturn(
                 new RemediationResult.Success("restart_deployment", Instant.parse("2026-01-01T00:00:00Z"), Map.of()));
     }

@@ -1,5 +1,8 @@
 package com.platform.analyzer.config;
 
+import com.platform.analyzer.domain.model.enums.AiProvider;
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerAiAnalysisMetrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 import com.platform.analyzer.domain.model.valueobject.KubernetesEvent;
 import com.platform.analyzer.domain.model.enums.PodPhase;
@@ -101,7 +104,7 @@ class ResilientAdapterPropertyTest {
 
         CircuitBreaker cb = createClosedCircuitBreaker();
         ResilientAiLanguageModelAdapter adapter =
-                new ResilientAiLanguageModelAdapter((e, h, c) -> null, cb);
+                new ResilientAiLanguageModelAdapter((e, h, c) -> null, cb, new MicrometerAiAnalysisMetrics(new SimpleMeterRegistry()), AiProvider.OLLAMA);
 
         AiAnalysis result = adapter.buildDegradedAnalysis(event);
 
@@ -143,7 +146,7 @@ class ResilientAdapterPropertyTest {
             throw new AiAnalysisException(message);
         };
         ResilientAiLanguageModelAdapter adapter =
-                new ResilientAiLanguageModelAdapter(failingDelegate, cb);
+                new ResilientAiLanguageModelAdapter(failingDelegate, cb, new MicrometerAiAnalysisMetrics(new SimpleMeterRegistry()), AiProvider.OLLAMA);
 
         AiAnalysis result = adapter.analyze(event, List.of());
 
@@ -162,7 +165,7 @@ class ResilientAdapterPropertyTest {
             throw new ResourceAccessException(message);
         };
         ResilientAiLanguageModelAdapter adapter =
-                new ResilientAiLanguageModelAdapter(failingDelegate, cb);
+                new ResilientAiLanguageModelAdapter(failingDelegate, cb, new MicrometerAiAnalysisMetrics(new SimpleMeterRegistry()), AiProvider.OLLAMA);
 
         AiAnalysis result = adapter.analyze(event, List.of());
 
@@ -191,7 +194,7 @@ class ResilientAdapterPropertyTest {
             throw originalEx;
         };
         ResilientAiLanguageModelAdapter adapter =
-                new ResilientAiLanguageModelAdapter(failingDelegate, cb);
+                new ResilientAiLanguageModelAdapter(failingDelegate, cb, new MicrometerAiAnalysisMetrics(new SimpleMeterRegistry()), AiProvider.OLLAMA);
 
         assertThatThrownBy(() -> adapter.analyze(event, List.of()))
                 .isSameAs(originalEx);
@@ -216,7 +219,7 @@ class ResilientAdapterPropertyTest {
             return new AiAnalysis("x", "y", "CRITICAL", "test", List.of("action"));
         };
         ResilientAiLanguageModelAdapter adapter =
-                new ResilientAiLanguageModelAdapter(delegate, cb);
+                new ResilientAiLanguageModelAdapter(delegate, cb, new MicrometerAiAnalysisMetrics(new SimpleMeterRegistry()), AiProvider.OLLAMA);
 
         AiAnalysis result = adapter.analyze(event, List.of());
 
@@ -242,7 +245,7 @@ class ResilientAdapterPropertyTest {
             throw new RuntimeException("should not be called");
         };
         ResilientAiLanguageModelAdapter adapter =
-                new ResilientAiLanguageModelAdapter(delegate, cb);
+                new ResilientAiLanguageModelAdapter(delegate, cb, new MicrometerAiAnalysisMetrics(new SimpleMeterRegistry()), AiProvider.OLLAMA);
 
         // Should NOT throw CallNotPermittedException
         AiAnalysis result = adapter.analyze(event, List.of());
@@ -267,7 +270,7 @@ class ResilientAdapterPropertyTest {
         CircuitBreaker cb = createClosedCircuitBreaker();
         AiLanguageModelPort delegate = (e, h, c) -> expectedAnalysis;
         ResilientAiLanguageModelAdapter adapter =
-                new ResilientAiLanguageModelAdapter(delegate, cb);
+                new ResilientAiLanguageModelAdapter(delegate, cb, new MicrometerAiAnalysisMetrics(new SimpleMeterRegistry()), AiProvider.OLLAMA);
 
         AiAnalysis result = adapter.analyze(event, List.of());
 

@@ -30,6 +30,7 @@ jobs:
               - 'settings.gradle'
               - 'gradle/**'
               - 'specs/**'
+              - 'docs/contracts/**'
             frontend:
               - 'ui/**'
               - 'specs/**'

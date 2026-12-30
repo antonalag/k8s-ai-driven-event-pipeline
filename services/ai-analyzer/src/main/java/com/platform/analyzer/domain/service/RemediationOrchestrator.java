@@ -1,9 +1,12 @@
 package com.platform.analyzer.domain.service;
 
 import com.platform.analyzer.domain.exception.DocumentIdCollisionException;
+import com.platform.analyzer.domain.exception.RemediationException;
 import com.platform.analyzer.domain.exception.PermanentPersistenceException;
 import com.platform.analyzer.domain.model.enums.FailureClass;
 import com.platform.analyzer.domain.model.enums.PersistenceOutcome;
+import com.platform.analyzer.domain.model.enums.RemediationAction;
+import com.platform.analyzer.domain.model.enums.RemediationOutcome;
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 import com.platform.analyzer.domain.model.valueobject.PersistableAnalysis;
 import com.platform.analyzer.domain.model.command.FixImageCommand;
@@ -11,6 +14,7 @@ import com.platform.analyzer.domain.model.valueobject.RemediationResult;
 import com.platform.analyzer.domain.model.command.RestartCommand;
 import com.platform.analyzer.domain.model.command.ScaleCommand;
 import com.platform.analyzer.domain.port.outbound.AiAnalysisRepositoryPort;
+import com.platform.analyzer.domain.port.outbound.RemediationMetricsPort;
 import com.platform.analyzer.domain.port.outbound.RemediationPort;
 import com.platform.analyzer.domain.port.outbound.RemediationVerdictMetricsPort;
 import org.slf4j.Logger;
@@ -26,6 +30,12 @@ import java.util.UUID;
  * Application-layer orchestrator for remediation requests.
  * Coordinates command construction, port dispatch, and structured audit logging.
  * On successful remediation, persists a HEALTHY verdict to close the diagnostic loop.
+ *
+ * <p>Each handled request is counted once ({@code pipeline.remediations}, pipeline-observability 20.2.4) right after
+ * {@code dispatch} returns, with the outcome assigned by origin: a {@code Failure} created by the local validation
+ * of {@code dispatch} is {@code rejected}; a {@code Failure} returned by the port is {@code circuit_open} for
+ * {@code CIRCUIT_OPEN} and {@code failure} otherwise; a {@link RemediationException} is {@code failure} and keeps
+ * propagating. A {@code null} or empty action fails before any result exists and is not counted.
  */
 public class RemediationOrchestrator {
 
@@ -35,15 +45,18 @@ public class RemediationOrchestrator {
     private final AiAnalysisRepositoryPort analysisRepository;
     private final Clock clock;
     private final RemediationVerdictMetricsPort verdictMetrics;
+    private final RemediationMetricsPort remediationMetrics;
 
     public RemediationOrchestrator(RemediationPort remediationPort,
                                    AiAnalysisRepositoryPort analysisRepository,
                                    Clock clock,
-                                   RemediationVerdictMetricsPort verdictMetrics) {
+                                   RemediationVerdictMetricsPort verdictMetrics,
+                                   RemediationMetricsPort remediationMetrics) {
         this.remediationPort = remediationPort;
         this.analysisRepository = analysisRepository;
         this.clock = clock;
         this.verdictMetrics = verdictMetrics;
+        this.remediationMetrics = remediationMetrics;
     }
 
     /**
@@ -68,8 +81,16 @@ public class RemediationOrchestrator {
 
         long startTime = System.currentTimeMillis();
 
-        RemediationResult result = dispatch(action, correlationId, deploymentName, namespace,
-                replicas, containerName, correctImage);
+        Dispatched dispatched;
+        try {
+            dispatched = dispatch(action, correlationId, deploymentName, namespace,
+                    replicas, containerName, correctImage);
+        } catch (RemediationException e) {
+            remediationMetrics.record(toMetricAction(action), RemediationOutcome.FAILURE);
+            throw e;
+        }
+        RemediationResult result = dispatched.result();
+        remediationMetrics.record(toMetricAction(action), outcomeOf(dispatched));
 
         long durationMs = System.currentTimeMillis() - startTime;
 
@@ -83,10 +104,48 @@ public class RemediationOrchestrator {
         return result;
     }
 
+    /** Result of {@code dispatch} and whether it was created by the local validation (not by the port). */
+    private record Dispatched(RemediationResult result, boolean local) {
+
+        static Dispatched local(RemediationResult result) {
+            return new Dispatched(result, true);
+        }
+
+        static Dispatched fromPort(RemediationResult result) {
+            return new Dispatched(result, false);
+        }
+    }
+
+    /** Outcome by origin: local failures are rejected; port CIRCUIT_OPEN is circuit_open; other port failures fail. */
+    private static RemediationOutcome outcomeOf(Dispatched dispatched) {
+        if (dispatched.result() instanceof RemediationResult.Success) {
+            return RemediationOutcome.SUCCESS;
+        }
+        if (dispatched.local()) {
+            return RemediationOutcome.REJECTED;
+        }
+        RemediationResult.Failure failure = (RemediationResult.Failure) dispatched.result();
+        return "CIRCUIT_OPEN".equals(failure.errorCode()) ? RemediationOutcome.CIRCUIT_OPEN : RemediationOutcome.FAILURE;
+    }
+
+    /** Exact mapping of the three tools; any other non-null value is unsupported. The raw value is never a label. */
+    private static RemediationAction toMetricAction(String action) {
+        if ("restart_deployment".equals(action)) {
+            return RemediationAction.RESTART_DEPLOYMENT;
+        }
+        if ("scale_deployment".equals(action)) {
+            return RemediationAction.SCALE_DEPLOYMENT;
+        }
+        if ("fix_container_image".equals(action)) {
+            return RemediationAction.FIX_CONTAINER_IMAGE;
+        }
+        return RemediationAction.UNSUPPORTED;
+    }
+
     /**
      * Routes the request to the appropriate RemediationPort method based on action name.
      */
-    private RemediationResult dispatch(String action,
+    private Dispatched dispatch(String action,
                                        UUID correlationId,
                                        String deploymentName,
                                        String namespace,
@@ -94,33 +153,33 @@ public class RemediationOrchestrator {
                                        String containerName,
                                        String correctImage) {
         return switch (action) {
-            case "restart_deployment" -> remediationPort.restartDeployment(
-                    new RestartCommand(correlationId, deploymentName, namespace));
+            case "restart_deployment" -> Dispatched.fromPort(remediationPort.restartDeployment(
+                    new RestartCommand(correlationId, deploymentName, namespace)));
 
             case "scale_deployment" -> {
                 if (replicas == null) {
-                    yield new RemediationResult.Failure(action, "INVALID_PARAMS",
-                            "replicas is required for scale_deployment", Instant.now());
+                    yield Dispatched.local(new RemediationResult.Failure(action, "INVALID_PARAMS",
+                            "replicas is required for scale_deployment", Instant.now()));
                 }
-                yield remediationPort.scaleDeployment(
-                        new ScaleCommand(correlationId, deploymentName, namespace, replicas));
+                yield Dispatched.fromPort(remediationPort.scaleDeployment(
+                        new ScaleCommand(correlationId, deploymentName, namespace, replicas)));
             }
 
             case "fix_container_image" -> {
                 if (containerName == null || containerName.isBlank()) {
-                    yield new RemediationResult.Failure(action, "INVALID_PARAMS",
-                            "containerName is required for fix_container_image", Instant.now());
+                    yield Dispatched.local(new RemediationResult.Failure(action, "INVALID_PARAMS",
+                            "containerName is required for fix_container_image", Instant.now()));
                 }
                 if (correctImage == null || correctImage.isBlank()) {
-                    yield new RemediationResult.Failure(action, "INVALID_PARAMS",
-                            "correctImage is required for fix_container_image", Instant.now());
+                    yield Dispatched.local(new RemediationResult.Failure(action, "INVALID_PARAMS",
+                            "correctImage is required for fix_container_image", Instant.now()));
                 }
-                yield remediationPort.fixContainerImage(
-                        new FixImageCommand(correlationId, deploymentName, namespace, containerName, correctImage));
+                yield Dispatched.fromPort(remediationPort.fixContainerImage(
+                        new FixImageCommand(correlationId, deploymentName, namespace, containerName, correctImage)));
             }
 
-            default -> new RemediationResult.Failure(action, "UNSUPPORTED_ACTION",
-                    "Action '" + action + "' is not a supported remediation action", Instant.now());
+            default -> Dispatched.local(new RemediationResult.Failure(action, "UNSUPPORTED_ACTION",
+                    "Action '" + action + "' is not a supported remediation action", Instant.now()));
         };
     }
 

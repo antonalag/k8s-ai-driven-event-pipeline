@@ -5,9 +5,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 import com.platform.analyzer.domain.model.event.AiAnalysisEvent;
 import com.platform.analyzer.domain.model.valueobject.KubernetesEvent;
+import com.platform.analyzer.domain.model.enums.AnalysisOrigin;
+import com.platform.analyzer.domain.model.enums.DiscardReason;
+import com.platform.analyzer.domain.model.enums.HandoffEventKind;
 import com.platform.analyzer.domain.model.enums.PodPhase;
+import com.platform.analyzer.domain.model.enums.ProcessedOutcome;
 import com.platform.analyzer.domain.exception.AiAnalysisException;
+import com.platform.analyzer.domain.port.outbound.EventFlowMetricsPort;
 import com.platform.analyzer.domain.port.outbound.LmMessagingPort;
+import com.platform.analyzer.domain.port.outbound.MessagingHandoffMetricsPort;
 import com.platform.analyzer.domain.service.PodAnalyzerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +29,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Kafka consumer that drives the intelligence pipeline for each KubernetesEvent.
  * Applies a per-deployment cooldown to prevent redundant analyses during pod transitions.
+ *
+ * <p>Event-flow metrics (pipeline-observability 20.2.2) are recorded through domain ports, per delivery
+ * (redeliveries included); they observe the flow and never change it. Only synchronous failures of the
+ * messaging-port call are counted as hand-off failures; asynchronous broker failures are not detected (TD-1).
  */
 @Component
 @ConditionalOnProperty(name = "platform.messaging.type", havingValue = "kafka")
@@ -34,15 +44,21 @@ public class PodEventConsumer {
     private final PodAnalyzerService analyzerService;
     private final LmMessagingPort messagingPort;
     private final ObjectMapper objectMapper;
+    private final EventFlowMetricsPort eventFlowMetrics;
+    private final MessagingHandoffMetricsPort handoffMetrics;
     private final Map<String, Instant> lastAnalysisTimestamps = new ConcurrentHashMap<>();
 
     public PodEventConsumer(
             PodAnalyzerService analyzerService,
             LmMessagingPort messagingPort,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            EventFlowMetricsPort eventFlowMetrics,
+            MessagingHandoffMetricsPort handoffMetrics) {
         this.analyzerService = analyzerService;
         this.messagingPort = messagingPort;
         this.objectMapper = objectMapper;
+        this.eventFlowMetrics = eventFlowMetrics;
+        this.handoffMetrics = handoffMetrics;
     }
 
     @KafkaListener(
@@ -50,6 +66,7 @@ public class PodEventConsumer {
             groupId = "ai-analyzer-group"
     )
     public void onPodEvent(KubernetesEvent event) {
+        eventFlowMetrics.received(event.status());
         log.info("[KAFKA] Event received — pod='{}' namespace='{}' status='{}'",
                 event.podName(), event.namespace(), event.status());
 
@@ -58,18 +75,22 @@ public class PodEventConsumer {
             log.info("[RESOLVED] Pod '{}' is now {} — publishing HEALTHY verdict.",
                     event.podName(), event.status());
             publishHealthyVerdict(event);
+            eventFlowMetrics.processed(ProcessedOutcome.RESOLVED);
             clearCooldown(extractDeploymentPrefix(event.podName()));
             return;
         }
 
         if (!requiresAnalysis(event.status())) {
             log.debug("[SKIP] Pod '{}' is {} — no analysis needed.", event.podName(), event.status());
+            // Defensive: unreachable with the current PodPhase values (isResolved covers Running/Succeeded)
+            eventFlowMetrics.discarded(DiscardReason.NOT_ACTIONABLE);
             return;
         }
 
         String deploymentKey = extractDeploymentPrefix(event.podName());
         if (isWithinCooldown(deploymentKey)) {
             log.debug("[COOLDOWN] Deployment '{}' analysed recently — skipping duplicate.", deploymentKey);
+            eventFlowMetrics.discarded(DiscardReason.COOLDOWN);
             return;
         }
 
@@ -82,11 +103,31 @@ public class PodEventConsumer {
                     event.podName(), prettyPrint(analysis));
 
             AiAnalysisEvent outboundEvent = AiAnalysisEvent.from(analysis, event);
-            messagingPort.publish(outboundEvent);
+            publishVerdict(outboundEvent);
+            eventFlowMetrics.processed(analysis.origin() == AnalysisOrigin.FALLBACK
+                    ? ProcessedOutcome.DEGRADED
+                    : ProcessedOutcome.ANALYZED);
             recordAnalysis(deploymentKey);
 
         } catch (AiAnalysisException e) {
             log.error("[ERROR] AI analysis failed for pod '{}': {}", event.podName(), e.getMessage(), e);
+            eventFlowMetrics.discarded(DiscardReason.ANALYSIS_FAILED);
+        }
+    }
+
+    /**
+     * Synchronous hand-off of a verdict. A {@link RuntimeException} other than {@link AiAnalysisException} is
+     * counted as a hand-off failure and rethrown unchanged; an {@link AiAnalysisException} is not counted and keeps
+     * propagating to the caller exactly as before.
+     */
+    private void publishVerdict(AiAnalysisEvent outboundEvent) {
+        try {
+            messagingPort.publish(outboundEvent);
+        } catch (AiAnalysisException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            handoffMetrics.failure(HandoffEventKind.ANALYSIS_VERDICT);
+            throw e;
         }
     }
 
@@ -115,7 +156,7 @@ public class PodEventConsumer {
         );
 
         AiAnalysisEvent outboundEvent = AiAnalysisEvent.from(healthyAnalysis, event);
-        messagingPort.publish(outboundEvent);
+        publishVerdict(outboundEvent);
     }
 
     private String prettyPrint(AiAnalysis analysis) {

@@ -10,6 +10,7 @@ import com.platform.analyzer.domain.model.valueobject.RemediationResult;
 import com.platform.analyzer.domain.port.outbound.RemediationPort;
 import com.platform.analyzer.domain.service.RemediationOrchestrator;
 import com.platform.analyzer.infrastructure.adapter.inbound.web.dto.AiAnalysisResponse;
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerRemediationMetrics;
 import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerRemediationVerdictMetrics;
 import com.platform.analyzer.infrastructure.config.bean.OpenSearchRepositoryConfig;
 import com.platform.analyzer.infrastructure.integration.LogCapture;
@@ -115,7 +116,8 @@ class HealthyVerdictAndIdentityIT {
         when(port.restartDeployment(any())).thenReturn(success);
         when(port.scaleDeployment(any())).thenReturn(
                 new RemediationResult.Success("scale_deployment", Instant.parse("2026-01-01T00:00:00Z"), Map.of()));
-        return new RemediationOrchestrator(port, repository, clock, new MicrometerRemediationVerdictMetrics(registry));
+        return new RemediationOrchestrator(port, repository, clock, new MicrometerRemediationVerdictMetrics(registry),
+                new MicrometerRemediationMetrics(new SimpleMeterRegistry()));
     }
 
     private static double counter(SimpleMeterRegistry registry, String failureClass) {
