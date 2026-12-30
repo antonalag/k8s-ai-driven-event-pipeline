@@ -312,6 +312,7 @@ The `make init` target runs a comprehensive pre-flight script that:
 | MCP Server Health | http://localhost:3001/health |
 | OpenSearch | http://localhost:9200 |
 | Kafka (external) | localhost:9092 |
+| Grafana (opt-in overlay) | http://127.0.0.1:3002 |
 
 **Key API Endpoints:**
 - `GET /api/v1/analyses` — Active analysis cards (latest per deployment, excludes resolved)
@@ -401,6 +402,7 @@ k8s-ai-driven-event-pipeline/
 - No raw kubectl passthrough — only parameterized, bounded operations
 - CI pipeline gates on Trivy `CRITICAL,HIGH` severity findings
 - Secrets managed exclusively via environment variables (never committed)
+- Optional Prometheus and Grafana overlay (`deployments/docker-compose.observability.yaml`, profile `observability`): images pinned by digest, Prometheus not published, Grafana on `127.0.0.1:3002` only, mandatory admin password with no default (see `deployments/README.md`)
 - CORS disabled in container mode (Nginx proxies `/api/` internally)
 
 ---

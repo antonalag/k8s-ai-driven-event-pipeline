@@ -1,0 +1,38 @@
+# Prometheus alert rules — pipeline-observability 20.4 (design.md §8, Requirement 11)
+# Metrics and labels: docs/contracts/pipeline-metrics.v1.yaml (1.1.0). Evaluated by Prometheus only: no Alertmanager,
+# no notification delivery (Phase 21). Counters use increase()/rate(), never absolute values.
+# Known limits: no alert when the series disappear (target or ai-analyzer down); alerts built on increase() resolve
+# when the window passes, which is not a recovery signal; asynchronous Kafka producer failures are not covered (TD-1).
+groups:
+  - name: pipeline-observability
+    rules:
+      - alert: CircuitBreakerOpen
+        expr: "max by (application, name) (resilience4j_circuitbreaker_state{state=\"open\"}) == 1"
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Circuit breaker {{ $labels.name }} has been open for 5 minutes"
+          description: "The circuit breaker {{ $labels.name }} of {{ $labels.application }} has reported state=\"open\" continuously for 5 minutes. The metric shows the state, not its cause. Limitations: a transition to half_open resets the 5 minute period, so a breaker that is retried periodically may never fire; and no alert is raised while the series are absent (for example when ai-analyzer or its scrape target is down), which is not the same as closed."
+      - alert: AiAnalysisSlowP95
+        expr: "histogram_quantile(0.95, sum by (application, le, provider) (rate(pipeline_ai_analysis_duration_seconds_bucket{outcome=\"success\"}[5m]))) > 30"
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI analysis p95 above 30 s for provider {{ $labels.provider }}"
+          description: "The p95 of successful AI analysis attempts of provider {{ $labels.provider }} has been above 30 seconds for 10 minutes. It is estimated from the histogram buckets (1, 5, 10, 30 and 60 s); attempts above 60 s are reported as 60. Only completed attempts with outcome=\"success\" are measured: calls that do not finish (there is no AI timeout), errors and fallbacks leave no sample here, and without observations the expression is empty and no alert is raised. The metric does not identify the cause of the latency."
+      - alert: MessagingHandoffFailures
+        expr: "increase(pipeline_messaging_handoff_failures_total[15m]) > 0"
+        labels:
+          severity: warning
+        annotations:
+          summary: "Synchronous messaging hand-off failures ({{ $labels.event_kind }}) in the last 15 minutes"
+          description: "The counter of synchronous hand-off failures for event_kind={{ $labels.event_kind }} increased during the last 15 minutes. It counts attempts: each redelivery of a record is counted again. Only synchronous failures of the messaging port call are covered; asynchronous failures of the Kafka producer are not detected (TD-1). The alert resolves when the 15 minute window no longer contains an increase, which does not imply recovery. No alert is raised while the series are absent."
+      - alert: HealthyVerdictPersistenceFailures
+        expr: "increase(pipeline_remediation_verdict_persistence_failures_total[15m]) > 0"
+        labels:
+          severity: critical
+        annotations:
+          summary: "HEALTHY verdict persistence failed ({{ $labels.failure_class }}) in the last 15 minutes"
+          description: "Persisting the HEALTHY verdict after a successful remediation (Route L) failed with failure_class={{ $labels.failure_class }} during the last 15 minutes. Other persistence paths, such as dismissals, are not covered. There is no automatic or manual recovery (KL-1): the alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."

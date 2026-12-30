@@ -1,5 +1,8 @@
 package com.platform.analyzer.config;
 
+import com.platform.analyzer.domain.model.enums.AiProvider;
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerAiAnalysisMetrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 import com.platform.analyzer.domain.model.valueobject.KubernetesEvent;
 import com.platform.analyzer.domain.model.enums.PodPhase;
@@ -71,14 +74,14 @@ class CircuitBreakerStatePropertyTest {
 
         // First record successes
         ResilientAiLanguageModelAdapter successAdapter =
-                new ResilientAiLanguageModelAdapter(successDelegate, cb);
+                new ResilientAiLanguageModelAdapter(successDelegate, cb, new MicrometerAiAnalysisMetrics(new SimpleMeterRegistry()), AiProvider.OLLAMA);
         for (int i = 0; i < successes; i++) {
             successAdapter.analyze(SAMPLE_EVENT, List.of());
         }
 
         // Then record failures to exceed threshold
         ResilientAiLanguageModelAdapter failAdapter =
-                new ResilientAiLanguageModelAdapter(failDelegate, cb);
+                new ResilientAiLanguageModelAdapter(failDelegate, cb, new MicrometerAiAnalysisMetrics(new SimpleMeterRegistry()), AiProvider.OLLAMA);
         for (int i = 0; i < failuresNeeded; i++) {
             failAdapter.analyze(SAMPLE_EVENT, List.of());
         }

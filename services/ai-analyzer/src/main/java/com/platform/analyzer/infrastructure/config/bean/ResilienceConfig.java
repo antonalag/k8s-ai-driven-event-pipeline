@@ -1,9 +1,12 @@
 package com.platform.analyzer.infrastructure.config.bean;
 
 import com.platform.analyzer.domain.exception.AiAnalysisException;
+import com.platform.analyzer.domain.model.enums.AiProvider;
+import com.platform.analyzer.domain.port.outbound.AiAnalysisMetricsPort;
 import com.platform.analyzer.domain.port.outbound.AiLanguageModelPort;
 import com.platform.analyzer.infrastructure.adapter.outbound.resilience.ResilientAiLanguageModelAdapter;
 import com.platform.analyzer.infrastructure.config.properties.CircuitBreakerProperties;
+import com.platform.analyzer.infrastructure.config.properties.PlatformProperties;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -30,7 +33,7 @@ public class ResilienceConfig {
     private static final Logger log = LoggerFactory.getLogger(ResilienceConfig.class);
 
     @Bean
-    CircuitBreaker aiCircuitBreaker(CircuitBreakerProperties properties) {
+    CircuitBreakerRegistry aiCircuitBreakerRegistry(CircuitBreakerProperties properties) {
         CircuitBreakerConfig config = CircuitBreakerConfig.custom()
                 .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
                 .slidingWindowSize(properties.slidingWindowSize())
@@ -42,7 +45,11 @@ public class ResilienceConfig {
                 .recordExceptions(AiAnalysisException.class, ResourceAccessException.class)
                 .build();
 
-        CircuitBreakerRegistry registry = CircuitBreakerRegistry.of(config);
+        return CircuitBreakerRegistry.of(config);
+    }
+
+    @Bean
+    CircuitBreaker aiCircuitBreaker(@Qualifier("aiCircuitBreakerRegistry") CircuitBreakerRegistry registry) {
         CircuitBreaker circuitBreaker = registry.circuitBreaker("aiLanguageModel");
 
         registerStateTransitionListener(circuitBreaker);
@@ -54,8 +61,26 @@ public class ResilienceConfig {
     @Primary
     AiLanguageModelPort resilientAiLanguageModelPort(
             @Qualifier("aiLanguageModelPort") AiLanguageModelPort delegate,
-            CircuitBreaker aiCircuitBreaker) {
-        return new ResilientAiLanguageModelAdapter(delegate, aiCircuitBreaker);
+            CircuitBreaker aiCircuitBreaker,
+            AiAnalysisMetricsPort aiAnalysisMetrics,
+            PlatformProperties platformProperties) {
+        return new ResilientAiLanguageModelAdapter(delegate, aiCircuitBreaker, aiAnalysisMetrics,
+                toProvider(platformProperties));
+    }
+
+    /**
+     * Exact mapping of the validated {@code platform.ai.provider} to the closed label set; any other value yields
+     * {@code null}, for which the metrics adapter records nothing (the raw value is never a label).
+     */
+    private static AiProvider toProvider(PlatformProperties properties) {
+        String provider = properties == null || properties.ai() == null ? null : properties.ai().provider();
+        if ("ollama".equals(provider)) {
+            return AiProvider.OLLAMA;
+        }
+        if ("byok".equals(provider)) {
+            return AiProvider.BYOK;
+        }
+        return null;
     }
 
     private void registerStateTransitionListener(CircuitBreaker circuitBreaker) {

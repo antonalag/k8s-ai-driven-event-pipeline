@@ -50,7 +50,7 @@ The `OPENSEARCH_URIS` environment variable inside the compose file should use th
 {"ExitCode": 1, "Output": "wget: server returned error: HTTP/1.1 404"}
 ```
 
-**Cause:** The `spring-boot-starter-actuator` dependency is missing from `services/ai-analyzer/build.gradle`.
+**Cause:** The `spring-boot-starter-actuator` dependency is missing from `services/ai-analyzer/build.gradle`, or the check targets the API port 8082: Actuator listens only on the management port **8083** (`management.server.port`), so `/actuator/health` on 8082 returns 404 by design.
 
 **Fix:** Ensure the dependency exists:
 ```gradle

@@ -14,7 +14,7 @@
 # Requirements validated:
 #   3.6  — observability-ui depends_on ai-analyzer (service_healthy)
 #   3.7  — ai-analyzer depends_on kafka (service_healthy)
-#   3.8  — ai-analyzer healthcheck (actuator/health, 10s/5s/5 retries/30s start)
+#   3.8  — ai-analyzer healthcheck (actuator/health on management port 8083, 10s/5s/5 retries/30s start)
 #   3.9  — observability-ui healthcheck (/healthz, 30s/3s/3 retries)
 #   5.2  — Nginx reverse-proxy /api/ → ai-analyzer:8082
 #   5.3  — Kafka bootstrap-servers override via SPRING_KAFKA_BOOTSTRAP_SERVERS
@@ -89,7 +89,10 @@ echo "   Working directory: $SCRIPT_DIR"
 echo "   Compose file: $COMPOSE_FILE"
 echo ""
 
-docker compose -f "$COMPOSE_FILE" up -d --wait
+docker compose -f "$COMPOSE_FILE" up -d
+# kafka-init is a one-shot job (topic creation): it must exit 0; --wait would treat its exit as a failure
+docker compose -f "$COMPOSE_FILE" wait kafka-init
+docker compose -f "$COMPOSE_FILE" up -d --wait kafka opensearch k8s-collector mcp-server ai-analyzer observability-ui
 
 echo ""
 echo "───────────────────────────────────────────────────────────────────────────"

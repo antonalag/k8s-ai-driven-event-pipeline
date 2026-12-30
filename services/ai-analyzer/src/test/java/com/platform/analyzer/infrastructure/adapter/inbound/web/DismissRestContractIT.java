@@ -1,5 +1,8 @@
 package com.platform.analyzer.infrastructure.adapter.inbound.web;
 
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerDismissalMetrics;
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerMessagingHandoffMetrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.platform.analyzer.domain.model.enums.AnalysisStatus;
@@ -127,7 +130,7 @@ class DismissRestContractIT {
                 return result;
             }).when(hooked).findById(anyString());
             LifecycleMessagingPort messaging = published::add;
-            return new DismissAnalysisService(new OpenSearchLifecycleRepositoryAdapter(hooked), messaging);
+            return new DismissAnalysisService(new OpenSearchLifecycleRepositoryAdapter(hooked), messaging, new MicrometerDismissalMetrics(new SimpleMeterRegistry()), new MicrometerMessagingHandoffMetrics(new SimpleMeterRegistry()));
         }
     }
 

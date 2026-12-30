@@ -44,6 +44,6 @@ USER appuser
 EXPOSE 8082
 
 HEALTHCHECK --interval=10s --timeout=5s --retries=5 --start-period=30s \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:8082/actuator/health || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://localhost:8083/actuator/health || exit 1
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

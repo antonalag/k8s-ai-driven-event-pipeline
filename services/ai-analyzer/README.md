@@ -161,4 +161,4 @@ docker build -f services/ai-analyzer/Dockerfile -t ai-analyzer .
 ```
 
 Exposed port: **8082**
-Health endpoint: `GET /actuator/health`
+Health endpoint: `GET /actuator/health` on the management port **8083** (internal to `platform-net`, not published to the host); `GET /actuator/prometheus` is served on the same port. The API port 8082 serves no Actuator endpoint.

@@ -241,6 +241,56 @@ else
 fi
 
 # ──────────────────────────────────────────────────────────────────────────────
+
+header "STATIC AUDIT: Observability Overlay (Prometheus + Grafana)"
+
+OBS_FILE="$REPO_ROOT/deployments/docker-compose.observability.yaml"
+if [ ! -f "$OBS_FILE" ]; then
+  fail "docker-compose.observability.yaml — file not found"
+else
+  obs_total=$(grep -cE '^\s+image:' "$OBS_FILE" || true)
+  obs_pinned=$(grep -cE '^\s+image:\s+\S+:[A-Za-z0-9._-]+@sha256:[a-f0-9]{64}\s*$' "$OBS_FILE" || true)
+  if [ "$obs_total" -gt 0 ] && [ "$obs_pinned" -eq "$obs_total" ]; then
+    pass "observability overlay — all $obs_total images pinned by tag@sha256"
+  else
+    fail "observability overlay — $obs_pinned of $obs_total images pinned by tag@sha256"
+  fi
+  for svc in prometheus grafana; do
+    blk=$(sed -n "/^  ${svc}:/,/^  [a-z]/p" "$OBS_FILE")
+    if echo "$blk" | grep -qE 'read_only:\s*true' && echo "$blk" | grep -qE 'no-new-privileges:true' \
+       && echo "$blk" | grep -qE 'memory:\s*512M' && echo "$blk" | grep -qE '^\s+user:\s*"[1-9][0-9]*:[0-9]+"' \
+       && echo "$blk" | grep -qE 'profiles:\s*\["observability"\]'; then
+      pass "$svc — read_only, no-new-privileges, 512M limit, non-root user and profile configured"
+    else
+      fail "$svc — missing read_only, no-new-privileges, 512M limit, non-root user or profile"
+    fi
+  done
+  if sed -n "/^  prometheus:/,/^  [a-z]/p" "$OBS_FILE" | grep -qE '^\s+ports:'; then
+    fail "prometheus — publishes host ports"
+  else
+    pass "prometheus — no published ports"
+  fi
+  if sed -n "/^  grafana:/,/^  [a-z]/p" "$OBS_FILE" | grep -E '^\s+-\s+"?[0-9.]*:?[0-9]+:3000"?' | grep -qvE '"127\.0\.0\.1:3002:3000"'; then
+    fail "grafana — published on an address other than 127.0.0.1:3002"
+  else
+    pass "grafana — published only on 127.0.0.1:3002"
+  fi
+  if sed -n "/^  prometheus:/,/^  [a-z]/p" "$OBS_FILE" | grep -qE '\./prometheus/rules:/etc/prometheus/rules:ro' \
+     && grep -qE '^rule_files:' "$REPO_ROOT/deployments/prometheus/prometheus.yml" \
+     && ! grep -qE '^\s*alerting:|^\s*alertmanagers:' "$REPO_ROOT/deployments/prometheus/prometheus.yml"; then
+    pass "prometheus — alert rules mounted read-only and loaded, no Alertmanager configured"
+  else
+    fail "prometheus — alert rules not mounted read-only or loaded, or an Alertmanager is configured"
+  fi
+  if grep -qE 'GF_SECURITY_ADMIN_PASSWORD:\s*"\$\{GF_SECURITY_ADMIN_PASSWORD:\?' "$OBS_FILE" \
+     && grep -qE '^GF_SECURITY_ADMIN_PASSWORD=$' "$REPO_ROOT/.env.example"; then
+    pass "grafana — admin password is mandatory, no default committed"
+  else
+    fail "grafana — admin password is not mandatory or a default is committed"
+  fi
+fi
+
+# ──────────────────────────────────────────────────────────────────────────────
 # RUNTIME CHECKS — Require running containers
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -338,6 +388,29 @@ else
     warn "kafka container not running — skipping memory check"
   else
     fail "kafka — memory limit is $KAFKA_MEM bytes (expected: 1073741824)"
+  fi
+
+  # ──────────────────────────────────────────────────────────────────────────
+
+  header "RUNTIME AUDIT: Observability Overlay (only if running)"
+
+  if docker inspect prometheus >/dev/null 2>&1 && docker inspect grafana >/dev/null 2>&1; then
+    if [ "$(docker inspect --format='{{.Config.User}}' prometheus)" = "65534:65534" ] \
+       && [ "$(docker inspect --format='{{.Config.User}}' grafana)" = "472:472" ] \
+       && [ "$(docker inspect --format='{{.HostConfig.ReadonlyRootfs}}' prometheus)" = "true" ] \
+       && [ "$(docker inspect --format='{{.HostConfig.ReadonlyRootfs}}' grafana)" = "true" ]; then
+      pass "prometheus (65534) and grafana (472) run non-root with read-only root filesystems"
+    else
+      fail "prometheus/grafana user or read-only root filesystem mismatch"
+    fi
+    if [ "$(docker inspect --format='{{json .HostConfig.PortBindings}}' prometheus)" = "{}" ] \
+       && [ "$(docker inspect --format='{{range $p,$b := .HostConfig.PortBindings}}{{range $b}}{{.HostIp}}:{{.HostPort}}{{end}}{{end}}' grafana)" = "127.0.0.1:3002" ]; then
+      pass "prometheus publishes nothing; grafana bound only to 127.0.0.1:3002"
+    else
+      fail "unexpected host port bindings on prometheus/grafana"
+    fi
+  else
+    warn "prometheus/grafana containers not running — observability runtime check skipped"
   fi
 fi
 

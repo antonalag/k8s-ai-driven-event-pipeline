@@ -9,7 +9,7 @@
 # Requirements validated:
 #   3.6  — observability-ui depends_on ai-analyzer (service_healthy)
 #   3.7  — ai-analyzer depends_on kafka (service_healthy)
-#   3.8  — ai-analyzer healthcheck (actuator/health, 10s/5s/5 retries/30s start)
+#   3.8  — ai-analyzer healthcheck (actuator/health on management port 8083, 10s/5s/5 retries/30s start)
 #   3.9  — observability-ui healthcheck (/healthz, 30s/3s/3 retries)
 #   5.2  — Nginx reverse-proxy /api/ → ai-analyzer:8082
 #   5.3  — Kafka bootstrap-servers override via SPRING_KAFKA_BOOTSTRAP_SERVERS
@@ -78,7 +78,10 @@ echo "🚀 Starting full platform stack (this may take several minutes)..."
 echo "   Compose file: $COMPOSE_FILE"
 echo ""
 
-docker compose -f "$COMPOSE_FILE" up -d --build --wait
+docker compose -f "$COMPOSE_FILE" up -d --build
+# kafka-init is a one-shot job (topic creation): it must exit 0; --wait would treat its exit as a failure
+docker compose -f "$COMPOSE_FILE" wait kafka-init
+docker compose -f "$COMPOSE_FILE" up -d --wait kafka opensearch k8s-collector mcp-server ai-analyzer observability-ui
 
 echo ""
 echo "───────────────────────────────────────────────────────────────────────────"
@@ -155,11 +158,19 @@ else
 fi
 
 # ─── Test 5: Direct backend healthcheck (ai-analyzer actuator) ────────────────
-BACKEND_CODE=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8082/actuator/health" 2>/dev/null || echo "000")
-if [ "$BACKEND_CODE" = "200" ]; then
-    pass "Direct backend healthcheck: GET /actuator/health returns HTTP 200"
+# Actuator listens only on the internal management port 8083 (not published to the host): check from inside the container.
+BACKEND_HEALTH=$(docker exec ai-analyzer wget -qO- "http://127.0.0.1:8083/actuator/health" 2>/dev/null || echo "")
+if echo "$BACKEND_HEALTH" | grep -q '"status":"UP"'; then
+    pass "Direct backend healthcheck: GET :8083/actuator/health (inside ai-analyzer) reports UP"
 else
-    fail "Direct backend healthcheck returned HTTP $BACKEND_CODE (expected 200)"
+    fail "Direct backend healthcheck on :8083 did not report UP (got: $BACKEND_HEALTH)"
+fi
+# Negative check: the API port 8082 serves no Actuator endpoint
+APP_PORT_ACTUATOR_CODE=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8082/actuator/health" 2>/dev/null || echo "000")
+if [ "$APP_PORT_ACTUATOR_CODE" = "404" ]; then
+    pass "API port: GET :8082/actuator/health returns HTTP 404"
+else
+    fail "API port: GET :8082/actuator/health returned HTTP $APP_PORT_ACTUATOR_CODE (expected 404)"
 fi
 
 # ─── Test 6: Kafka bootstrap connectivity (via ai-analyzer env) ───────────────

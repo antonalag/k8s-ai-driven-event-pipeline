@@ -1,0 +1,414 @@
+# promtool test rules — pipeline-observability 20.4.2
+# Run: promtool test rules deployments/prometheus/tests/pipeline-alerts.test.yml (no Alertmanager needed)
+rule_files:
+  - ../rules/pipeline-alerts.yml
+evaluation_interval: 15s
+tests:
+  - name: CircuitBreakerOpen fires after 5m of state=open
+    interval: 15s
+    input_series:
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"open\"}"
+        values: "1x40"
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"closed\"}"
+        values: "0x40"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: CircuitBreakerOpen
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: CircuitBreakerOpen
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              application: "ai-analyzer"
+              name: "aiLanguageModel"
+            exp_annotations:
+              summary: "Circuit breaker aiLanguageModel has been open for 5 minutes"
+              description: "The circuit breaker aiLanguageModel of ai-analyzer has reported state=\"open\" continuously for 5 minutes. The metric shows the state, not its cause. Limitations: a transition to half_open resets the 5 minute period, so a breaker that is retried periodically may never fire; and no alert is raised while the series are absent (for example when ai-analyzer or its scrape target is down), which is not the same as closed."
+
+  - name: CircuitBreakerOpen does not fire when closed
+    interval: 15s
+    input_series:
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"open\"}"
+        values: "0x40"
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"closed\"}"
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CircuitBreakerOpen
+        exp_alerts: []
+
+  - name: CircuitBreakerOpen open for less than 5m then closed
+    interval: 15s
+    input_series:
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"open\"}"
+        values: "1x15 0x25"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CircuitBreakerOpen
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: CircuitBreakerOpen
+        exp_alerts: []
+
+  - name: CircuitBreakerOpen one half_open sample resets the for period (accepted limitation)
+    interval: 15s
+    input_series:
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"open\"}"
+        values: "1x11 0 1x40"
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"half_open\"}"
+        values: "0x11 1 0x40"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CircuitBreakerOpen
+        exp_alerts: []
+
+  - name: CircuitBreakerOpen fires per breaker, other breakers closed
+    interval: 15s
+    input_series:
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"mcpCircuitBreaker\",state=\"open\"}"
+        values: "1x40"
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"open\"}"
+        values: "0x40"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CircuitBreakerOpen
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              application: "ai-analyzer"
+              name: "mcpCircuitBreaker"
+            exp_annotations:
+              summary: "Circuit breaker mcpCircuitBreaker has been open for 5 minutes"
+              description: "The circuit breaker mcpCircuitBreaker of ai-analyzer has reported state=\"open\" continuously for 5 minutes. The metric shows the state, not its cause. Limitations: a transition to half_open resets the 5 minute period, so a breaker that is retried periodically may never fire; and no alert is raised while the series are absent (for example when ai-analyzer or its scrape target is down), which is not the same as closed."
+
+  - name: CircuitBreakerOpen forced_open and absent series do not fire
+    interval: 15s
+    input_series:
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"forced_open\"}"
+        values: "1x40"
+      - series: "up{job=\"ai-analyzer\"}"
+        values: "0x40"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CircuitBreakerOpen
+        exp_alerts: []
+
+  - name: CircuitBreakerOpen stops after series go stale (target down)
+    interval: 15s
+    input_series:
+      - series: "resilience4j_circuitbreaker_state{application=\"ai-analyzer\",name=\"aiLanguageModel\",state=\"open\"}"
+        values: "1x24"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: CircuitBreakerOpen
+        exp_alerts: []
+
+  - name: AiAnalysisSlowP95 fires after 10m of slow successes
+    interval: 15s
+    input_series:
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"30\"}"
+        values: "0x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"60\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"+Inf\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"error\",le=\"30\"}"
+        values: "0x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"error\",le=\"60\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"error\",le=\"+Inf\"}"
+        values: "0+25x80"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: AiAnalysisSlowP95
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: AiAnalysisSlowP95
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              application: "ai-analyzer"
+              provider: "byok"
+            exp_annotations:
+              summary: "AI analysis p95 above 30 s for provider byok"
+              description: "The p95 of successful AI analysis attempts of provider byok has been above 30 seconds for 10 minutes. It is estimated from the histogram buckets (1, 5, 10, 30 and 60 s); attempts above 60 s are reported as 60. Only completed attempts with outcome=\"success\" are measured: calls that do not finish (there is no AI timeout), errors and fallbacks leave no sample here, and without observations the expression is empty and no alert is raised. The metric does not identify the cause of the latency."
+
+  - name: AiAnalysisSlowP95 fires when all samples are above 60s (+Inf only)
+    interval: 15s
+    input_series:
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"60\"}"
+        values: "0x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"+Inf\"}"
+        values: "0+25x80"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: AiAnalysisSlowP95
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              application: "ai-analyzer"
+              provider: "byok"
+            exp_annotations:
+              summary: "AI analysis p95 above 30 s for provider byok"
+              description: "The p95 of successful AI analysis attempts of provider byok has been above 30 seconds for 10 minutes. It is estimated from the histogram buckets (1, 5, 10, 30 and 60 s); attempts above 60 s are reported as 60. Only completed attempts with outcome=\"success\" are measured: calls that do not finish (there is no AI timeout), errors and fallbacks leave no sample here, and without observations the expression is empty and no alert is raised. The metric does not identify the cause of the latency."
+
+  - name: AiAnalysisSlowP95 ignores slow outcome=error and fallback
+    interval: 15s
+    input_series:
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"error\",le=\"30\"}"
+        values: "0x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"error\",le=\"60\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"error\",le=\"+Inf\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"fallback\",le=\"30\"}"
+        values: "0x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"fallback\",le=\"60\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"fallback\",le=\"+Inf\"}"
+        values: "0+25x80"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: AiAnalysisSlowP95
+        exp_alerts: []
+
+  - name: AiAnalysisSlowP95 does not fire for fast successes; inactive provider and idle series are NaN
+    interval: 15s
+    input_series:
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"5\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"30\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"+Inf\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"ollama\",outcome=\"success\",le=\"30\"}"
+        values: "0x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"ollama\",outcome=\"success\",le=\"+Inf\"}"
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: AiAnalysisSlowP95
+        exp_alerts: []
+
+  - name: AiAnalysisSlowP95 fires only for the slow provider
+    interval: 15s
+    input_series:
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"5\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"+Inf\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"ollama\",outcome=\"success\",le=\"30\"}"
+        values: "0x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"ollama\",outcome=\"success\",le=\"60\"}"
+        values: "0+25x80"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"ollama\",outcome=\"success\",le=\"+Inf\"}"
+        values: "0+25x80"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: AiAnalysisSlowP95
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              application: "ai-analyzer"
+              provider: "ollama"
+            exp_annotations:
+              summary: "AI analysis p95 above 30 s for provider ollama"
+              description: "The p95 of successful AI analysis attempts of provider ollama has been above 30 seconds for 10 minutes. It is estimated from the histogram buckets (1, 5, 10, 30 and 60 s); attempts above 60 s are reported as 60. Only completed attempts with outcome=\"success\" are measured: calls that do not finish (there is no AI timeout), errors and fallbacks leave no sample here, and without observations the expression is empty and no alert is raised. The metric does not identify the cause of the latency."
+
+  - name: AiAnalysisSlowP95 slow period shorter than 10m does not fire
+    interval: 15s
+    input_series:
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"30\"}"
+        values: "0x12 0+25x68"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"60\"}"
+        values: "0+25x12 325+25x68"
+      - series: "pipeline_ai_analysis_duration_seconds_bucket{application=\"ai-analyzer\",provider=\"byok\",outcome=\"success\",le=\"+Inf\"}"
+        values: "0+25x12 325+25x68"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: AiAnalysisSlowP95
+        exp_alerts: []
+
+  - name: AiAnalysisSlowP95 absent series do not fire
+    interval: 15s
+    input_series:
+      - series: "up{job=\"ai-analyzer\"}"
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: AiAnalysisSlowP95
+        exp_alerts: []
+
+  - name: MessagingHandoffFailures fires on first increment from a preregistered zero and resolves after the window
+    interval: 15s
+    input_series:
+      - series: "pipeline_messaging_handoff_failures_total{application=\"ai-analyzer\",event_kind=\"analysis_verdict\"}"
+        values: "0x20 1x200"
+      - series: "pipeline_messaging_handoff_failures_total{application=\"ai-analyzer\",event_kind=\"lifecycle_change\"}"
+        values: "0x220"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MessagingHandoffFailures
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: MessagingHandoffFailures
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              application: "ai-analyzer"
+              event_kind: "analysis_verdict"
+            exp_annotations:
+              summary: "Synchronous messaging hand-off failures (analysis_verdict) in the last 15 minutes"
+              description: "The counter of synchronous hand-off failures for event_kind=analysis_verdict increased during the last 15 minutes. It counts attempts: each redelivery of a record is counted again. Only synchronous failures of the messaging port call are covered; asynchronous failures of the Kafka producer are not detected (TD-1). The alert resolves when the 15 minute window no longer contains an increase, which does not imply recovery. No alert is raised while the series are absent."
+      - eval_time: 40m
+        alertname: MessagingHandoffFailures
+        exp_alerts: []
+
+  - name: MessagingHandoffFailures does not fire on a constant accumulated value
+    interval: 15s
+    input_series:
+      - series: "pipeline_messaging_handoff_failures_total{application=\"ai-analyzer\",event_kind=\"analysis_verdict\"}"
+        values: "7x200"
+      - series: "pipeline_messaging_handoff_failures_total{application=\"ai-analyzer\",event_kind=\"lifecycle_change\"}"
+        values: "3x200"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: MessagingHandoffFailures
+        exp_alerts: []
+
+  - name: MessagingHandoffFailures fires for lifecycle_change
+    interval: 15s
+    input_series:
+      - series: "pipeline_messaging_handoff_failures_total{application=\"ai-analyzer\",event_kind=\"lifecycle_change\"}"
+        values: "0x20 1+1x20 21x100"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MessagingHandoffFailures
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              application: "ai-analyzer"
+              event_kind: "lifecycle_change"
+            exp_annotations:
+              summary: "Synchronous messaging hand-off failures (lifecycle_change) in the last 15 minutes"
+              description: "The counter of synchronous hand-off failures for event_kind=lifecycle_change increased during the last 15 minutes. It counts attempts: each redelivery of a record is counted again. Only synchronous failures of the messaging port call are covered; asynchronous failures of the Kafka producer are not detected (TD-1). The alert resolves when the 15 minute window no longer contains an increase, which does not imply recovery. No alert is raised while the series are absent."
+
+  - name: MessagingHandoffFailures absent series do not fire
+    interval: 15s
+    input_series:
+      - series: "up{job=\"ai-analyzer\"}"
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: MessagingHandoffFailures
+        exp_alerts: []
+
+  - name: MessagingHandoffFailures counter reset to zero does not fire
+    interval: 15s
+    input_series:
+      - series: "pipeline_messaging_handoff_failures_total{application=\"ai-analyzer\",event_kind=\"analysis_verdict\"}"
+        values: "5x20 0x200"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: MessagingHandoffFailures
+        exp_alerts: []
+
+  - name: HealthyVerdictPersistenceFailures fires on transient and resolves after the window
+    interval: 15s
+    input_series:
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"transient\"}"
+        values: "0x20 1x200"
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"permanent\"}"
+        values: "0x220"
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"collision\"}"
+        values: "0x220"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: HealthyVerdictPersistenceFailures
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: HealthyVerdictPersistenceFailures
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              application: "ai-analyzer"
+              failure_class: "transient"
+            exp_annotations:
+              summary: "HEALTHY verdict persistence failed (transient) in the last 15 minutes"
+              description: "Persisting the HEALTHY verdict after a successful remediation (Route L) failed with failure_class=transient during the last 15 minutes. Other persistence paths, such as dismissals, are not covered. There is no automatic or manual recovery (KL-1): the alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
+      - eval_time: 40m
+        alertname: HealthyVerdictPersistenceFailures
+        exp_alerts: []
+
+  - name: HealthyVerdictPersistenceFailures fires for permanent only
+    interval: 15s
+    input_series:
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"permanent\"}"
+        values: "0x20 1x100"
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"collision\"}"
+        values: "0x120"
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"transient\"}"
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: HealthyVerdictPersistenceFailures
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              application: "ai-analyzer"
+              failure_class: "permanent"
+            exp_annotations:
+              summary: "HEALTHY verdict persistence failed (permanent) in the last 15 minutes"
+              description: "Persisting the HEALTHY verdict after a successful remediation (Route L) failed with failure_class=permanent during the last 15 minutes. Other persistence paths, such as dismissals, are not covered. There is no automatic or manual recovery (KL-1): the alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
+
+  - name: HealthyVerdictPersistenceFailures fires for collision only
+    interval: 15s
+    input_series:
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"collision\"}"
+        values: "0x20 2x100"
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"permanent\"}"
+        values: "0x120"
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"transient\"}"
+        values: "0x120"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: HealthyVerdictPersistenceFailures
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              application: "ai-analyzer"
+              failure_class: "collision"
+            exp_annotations:
+              summary: "HEALTHY verdict persistence failed (collision) in the last 15 minutes"
+              description: "Persisting the HEALTHY verdict after a successful remediation (Route L) failed with failure_class=collision during the last 15 minutes. Other persistence paths, such as dismissals, are not covered. There is no automatic or manual recovery (KL-1): the alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
+
+  - name: HealthyVerdictPersistenceFailures does not fire on constant values
+    interval: 15s
+    input_series:
+      - series: "pipeline_remediation_verdict_persistence_failures_total{application=\"ai-analyzer\",failure_class=\"transient\"}"
+        values: "4x200"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HealthyVerdictPersistenceFailures
+        exp_alerts: []
+
+  - name: HealthyVerdictPersistenceFailures ignores dismissal persistence errors
+    interval: 15s
+    input_series:
+      - series: "pipeline_dismissals_total{application=\"ai-analyzer\",outcome=\"error\"}"
+        values: "0+1x80"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: HealthyVerdictPersistenceFailures
+        exp_alerts: []
+
+  - name: HealthyVerdictPersistenceFailures absent series do not fire
+    interval: 15s
+    input_series:
+      - series: "up{job=\"ai-analyzer\"}"
+        values: "0x80"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: HealthyVerdictPersistenceFailures
+        exp_alerts: []

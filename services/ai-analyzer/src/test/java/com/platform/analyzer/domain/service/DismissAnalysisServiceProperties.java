@@ -1,5 +1,8 @@
 package com.platform.analyzer.domain.service;
 
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerDismissalMetrics;
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerMessagingHandoffMetrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.platform.analyzer.domain.model.entity.*;
 import com.platform.analyzer.domain.model.enums.*;
 import com.platform.analyzer.domain.model.event.*;
@@ -44,7 +47,7 @@ class DismissAnalysisServiceProperties {
         AnalysisLifecycle lifecycle = new AnalysisLifecycle(analysisId, analysis);
         when(repoPort.findById(analysisId)).thenReturn(Optional.of(lifecycle));
 
-        DismissAnalysisService service = new DismissAnalysisService(repoPort, messagingPort);
+        DismissAnalysisService service = new DismissAnalysisService(repoPort, messagingPort, new MicrometerDismissalMetrics(new SimpleMeterRegistry()), new MicrometerMessagingHandoffMetrics(new SimpleMeterRegistry()));
 
         // Act
         service.dismiss(analysisId, reason);
@@ -82,7 +85,7 @@ class DismissAnalysisServiceProperties {
                 AnalysisStatus.DISMISSED, LocalDateTime.now(), "already dismissed");
         when(repoPort.findById(analysisId)).thenReturn(Optional.of(lifecycle));
 
-        DismissAnalysisService service = new DismissAnalysisService(repoPort, messagingPort);
+        DismissAnalysisService service = new DismissAnalysisService(repoPort, messagingPort, new MicrometerDismissalMetrics(new SimpleMeterRegistry()), new MicrometerMessagingHandoffMetrics(new SimpleMeterRegistry()));
 
         assertThatThrownBy(() -> service.dismiss(analysisId, reason))
                 .isInstanceOf(AnalysisAlreadyResolvedException.class);
@@ -106,7 +109,7 @@ class DismissAnalysisServiceProperties {
                 AnalysisStatus.REMEDIATED, LocalDateTime.now(), "auto-fixed");
         when(repoPort.findById(analysisId)).thenReturn(Optional.of(lifecycle));
 
-        DismissAnalysisService service = new DismissAnalysisService(repoPort, messagingPort);
+        DismissAnalysisService service = new DismissAnalysisService(repoPort, messagingPort, new MicrometerDismissalMetrics(new SimpleMeterRegistry()), new MicrometerMessagingHandoffMetrics(new SimpleMeterRegistry()));
 
         assertThatThrownBy(() -> service.dismiss(analysisId, reason))
                 .isInstanceOf(AnalysisAlreadyResolvedException.class);
@@ -127,7 +130,7 @@ class DismissAnalysisServiceProperties {
 
         when(repoPort.findById(analysisId)).thenReturn(Optional.empty());
 
-        DismissAnalysisService service = new DismissAnalysisService(repoPort, messagingPort);
+        DismissAnalysisService service = new DismissAnalysisService(repoPort, messagingPort, new MicrometerDismissalMetrics(new SimpleMeterRegistry()), new MicrometerMessagingHandoffMetrics(new SimpleMeterRegistry()));
 
         assertThatThrownBy(() -> service.dismiss(analysisId, reason))
                 .isInstanceOf(AnalysisNotFoundException.class);

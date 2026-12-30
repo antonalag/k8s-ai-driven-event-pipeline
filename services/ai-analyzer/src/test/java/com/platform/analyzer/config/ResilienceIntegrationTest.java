@@ -1,5 +1,8 @@
 package com.platform.analyzer.config;
 
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerAiAnalysisMetrics;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 import com.platform.analyzer.domain.model.valueobject.KubernetesEvent;
@@ -45,6 +48,16 @@ class ResilienceIntegrationTest {
         @Bean
         AiLanguageModelPort aiLanguageModelPort() {
             return (event, history, context) -> DELEGATE_RESULT;
+        }
+
+        @Bean
+        MeterRegistry meterRegistry() {
+            return new SimpleMeterRegistry();
+        }
+
+        @Bean
+        MicrometerAiAnalysisMetrics aiAnalysisMetrics(MeterRegistry meterRegistry) {
+            return new MicrometerAiAnalysisMetrics(meterRegistry);
         }
     }
 

@@ -1,5 +1,8 @@
 package com.platform.analyzer.domain.service;
 
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerDismissalMetrics;
+import com.platform.analyzer.infrastructure.adapter.outbound.metrics.MicrometerMessagingHandoffMetrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.platform.analyzer.domain.model.entity.*;
 import com.platform.analyzer.domain.model.enums.*;
 import com.platform.analyzer.domain.model.event.*;
@@ -45,7 +48,7 @@ class DismissAnalysisServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DismissAnalysisService(repoPort, messagingPort);
+        service = new DismissAnalysisService(repoPort, messagingPort, new MicrometerDismissalMetrics(new SimpleMeterRegistry()), new MicrometerMessagingHandoffMetrics(new SimpleMeterRegistry()));
     }
 
     @Test

@@ -229,6 +229,117 @@ else
 fi
 
 # ──────────────────────────────────────────────────────────────────────────────
+
+header "10. Observability Overlay (static) — Prometheus and Grafana (pipeline-observability 20.3)"
+
+COMPOSE_OBS="$REPO_ROOT/deployments/docker-compose.observability.yaml"
+OBS_SERVICES=("prometheus" "grafana")
+
+if [ ! -f "$COMPOSE_OBS" ]; then
+  fail "docker-compose.observability.yaml — file not found"
+else
+  # Image pinning: every image field carries a sha256 digest; no mutable tag alone
+  obs_img_total=$(grep -cE '^\s+image:' "$COMPOSE_OBS" || true)
+  obs_img_pinned=$(grep -cE '^\s+image:\s+\S+:[A-Za-z0-9._-]+@sha256:[a-f0-9]{64}\s*$' "$COMPOSE_OBS" || true)
+  if [ "$obs_img_total" -gt 0 ] && [ "$obs_img_pinned" -eq "$obs_img_total" ]; then
+    pass "observability overlay — all $obs_img_total image fields use tag@sha256 pinning"
+  else
+    fail "observability overlay — $obs_img_pinned of $obs_img_total image fields use tag@sha256 pinning"
+  fi
+  if grep -qE '^\s+image:.*:latest' "$COMPOSE_OBS"; then
+    fail "observability overlay — mutable ':latest' tag found"
+  else
+    pass "observability overlay — no ':latest' tag"
+  fi
+
+  for svc in "${OBS_SERVICES[@]}"; do
+    blk=$(sed -n "/^  ${svc}:/,/^  [a-z]/p" "$COMPOSE_OBS")
+    echo "$blk" | grep -qE 'profiles:\s*\["observability"\]' \
+      && pass "$svc — profile 'observability' set" || fail "$svc — profile 'observability' NOT set"
+    echo "$blk" | grep -qE 'read_only:\s*true' \
+      && pass "$svc — read_only: true" || fail "$svc — read_only: true NOT set"
+    echo "$blk" | grep -qE 'no-new-privileges:true' \
+      && pass "$svc — no-new-privileges:true" || fail "$svc — no-new-privileges:true NOT set"
+    echo "$blk" | grep -qE 'memory:\s*512M' \
+      && pass "$svc — memory limit 512M" || fail "$svc — memory limit 512M NOT found"
+    echo "$blk" | grep -qE '^\s+user:\s*"[0-9]+:[0-9]+"' \
+      && pass "$svc — explicit non-root user" || fail "$svc — explicit user NOT set"
+    if echo "$blk" | grep -qE '^\s+user:\s*"0(:|")'; then fail "$svc — runs as root"; else pass "$svc — not root"; fi
+    echo "$blk" | grep -qE 'platform-net' \
+      && pass "$svc — on platform-net" || fail "$svc — NOT on platform-net"
+    echo "$blk" | grep -qE 'healthcheck:' \
+      && pass "$svc — healthcheck defined" || fail "$svc — healthcheck NOT defined"
+    # every file bind mount from ./ must be read-only
+    rw_mounts=$(echo "$blk" | grep -E '^\s+-\s+\./' | grep -vE ':ro\s*$' || true)
+    if [ -z "$rw_mounts" ]; then pass "$svc — configuration bind mounts are read-only"; else fail "$svc — writable config bind mount: $rw_mounts"; fi
+  done
+
+  # Prometheus publishes nothing; Grafana only 127.0.0.1:3002
+  prom_blk=$(sed -n "/^  prometheus:/,/^  [a-z]/p" "$COMPOSE_OBS")
+  if echo "$prom_blk" | grep -qE '^\s+ports:'; then fail "prometheus — publishes host ports"; else pass "prometheus — no published ports"; fi
+  graf_blk=$(sed -n "/^  grafana:/,/^  [a-z]/p" "$COMPOSE_OBS")
+  graf_ports=$(echo "$graf_blk" | sed -n '/^    ports:/,/^    [a-z]/p' | grep -E '^\s+-' | tr -d ' "')
+  if [ "$graf_ports" = "-127.0.0.1:3002:3000" ]; then
+    pass "grafana — published only on 127.0.0.1:3002"
+  else
+    fail "grafana — unexpected port publication: ${graf_ports:-none}"
+  fi
+
+  # Credentials: mandatory, no default, none committed
+  if grep -qE 'GF_SECURITY_ADMIN_PASSWORD:\s*"\$\{GF_SECURITY_ADMIN_PASSWORD:\?' "$COMPOSE_OBS"; then
+    pass "grafana — admin password required via \${GF_SECURITY_ADMIN_PASSWORD:?}"
+  else
+    fail "grafana — admin password is not a required variable"
+  fi
+  if grep -nE 'GF_SECURITY_ADMIN_PASSWORD[^$]*(:-|=\s*[A-Za-z0-9])' "$COMPOSE_OBS" "$REPO_ROOT/.env.example" 2>/dev/null | grep -v '^\S*:\s*#' | grep -q .; then
+    fail "a default or literal Grafana admin password is committed"
+  else
+    pass "no default or literal Grafana admin password committed"
+  fi
+  if grep -qE '^GF_SECURITY_ADMIN_PASSWORD=$' "$REPO_ROOT/.env.example"; then
+    pass ".env.example — GF_SECURITY_ADMIN_PASSWORD placeholder is empty"
+  else
+    fail ".env.example — GF_SECURITY_ADMIN_PASSWORD placeholder missing or not empty"
+  fi
+
+  # Alert rules (20.4): mounted read-only, loaded by prometheus.yml, evaluated without any Alertmanager
+  PROM_CFG="$REPO_ROOT/deployments/prometheus/prometheus.yml"
+  if echo "$prom_blk" | grep -qE '^\s+-\s+\./prometheus/rules:/etc/prometheus/rules:ro\s*$'; then
+    pass "prometheus — alert rules directory mounted read-only"
+  else
+    fail "prometheus — alert rules directory is not mounted as ./prometheus/rules:/etc/prometheus/rules:ro"
+  fi
+  if grep -qE '^rule_files:' "$PROM_CFG" && grep -qE '^\s+-\s+/etc/prometheus/rules/\*\.yml\s*$' "$PROM_CFG"; then
+    pass "prometheus.yml — rule_files loads /etc/prometheus/rules/*.yml"
+  else
+    fail "prometheus.yml — rule_files does not load /etc/prometheus/rules/*.yml"
+  fi
+  if grep -qE '^\s*alerting:|^\s*alertmanagers:' "$PROM_CFG" || grep -qiE '^\s{2}alertmanager:' "$COMPOSE_OBS"; then
+    fail "an Alertmanager configuration or service exists (out of scope until Phase 21)"
+  else
+    pass "no Alertmanager configuration or service"
+  fi
+  if [ -f "$REPO_ROOT/deployments/prometheus/rules/pipeline-alerts.yml" ] && [ -f "$REPO_ROOT/deployments/prometheus/tests/pipeline-alerts.test.yml" ]; then
+    n_alerts=$(grep -cE '^\s+- alert:' "$REPO_ROOT/deployments/prometheus/rules/pipeline-alerts.yml" || true)
+    [ "$n_alerts" -eq 4 ] && pass "alert rules — 4 alerts defined with a promtool test file" || fail "alert rules — expected 4 alerts, found $n_alerts"
+  else
+    fail "alert rules or their promtool test file not found"
+  fi
+
+  # The overlay is opt-in: never included from the main file; no management port published
+  if grep -qE 'observability\.yaml|profiles:.*observability' "$COMPOSE_GLOBAL"; then
+    fail "docker-compose.yaml references the observability overlay (must stay opt-in)"
+  else
+    pass "docker-compose.yaml does not include the observability overlay"
+  fi
+  if grep -nE '^\s*-\s*"?[0-9.:]*8083' "$COMPOSE_GLOBAL" "$REPO_ROOT/deployments/docker-compose.e2e.yaml" "$COMPOSE_OBS" | grep -q .; then
+    fail "management port 8083 is published to the host"
+  else
+    pass "management port 8083 is not published to the host"
+  fi
+fi
+
+# ──────────────────────────────────────────────────────────────────────────────
 # RUNTIME CHECKS — Require running containers
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -356,6 +467,64 @@ else
       else
         skip "ai-analyzer container not running — memory check skipped"
       fi
+    fi
+  fi
+fi
+
+
+# ── Observability overlay runtime (only when its containers exist) ───────────
+if [ "$STATIC_ONLY" != "--static-only" ] && command -v docker &>/dev/null; then
+  PROM_RUNNING=$(docker inspect --format='{{.State.Running}}' prometheus 2>/dev/null || echo "false")
+  GRAF_RUNNING=$(docker inspect --format='{{.State.Running}}' grafana 2>/dev/null || echo "false")
+  if [ "$PROM_RUNNING" = "true" ] || [ "$GRAF_RUNNING" = "true" ]; then
+    header "11. Runtime: Observability Overlay (pipeline-observability 20.3)"
+    if [ "$PROM_RUNNING" = "true" ]; then
+      [ "$(docker inspect --format='{{.Config.User}}' prometheus)" = "65534:65534" ] \
+        && pass "prometheus runs as 65534:65534 (nobody)" || fail "prometheus user is not 65534:65534"
+      [ "$(docker inspect --format='{{.HostConfig.ReadonlyRootfs}}' prometheus)" = "true" ] \
+        && pass "prometheus — root filesystem read-only" || fail "prometheus — root filesystem writable"
+      docker inspect --format='{{.HostConfig.SecurityOpt}}' prometheus | grep -q 'no-new-privileges:true' \
+        && pass "prometheus — no-new-privileges" || fail "prometheus — no-new-privileges missing"
+      [ "$(docker inspect --format='{{.HostConfig.Memory}}' prometheus)" = "536870912" ] \
+        && pass "prometheus — memory limit 512MB" || fail "prometheus — memory limit is not 536870912 bytes"
+      [ "$(docker inspect --format='{{json .HostConfig.PortBindings}}' prometheus)" = "{}" ] \
+        && pass "prometheus — no host port bindings" || fail "prometheus — host port bindings present"
+      if docker inspect --format='{{range .Mounts}}{{.Destination}}:{{.RW}} {{end}}' prometheus | grep -q '/etc/prometheus/rules:false'; then
+        pass "prometheus — rules mount is read-only"
+      else
+        fail "prometheus — rules mount missing or writable"
+      fi
+      n_loaded=$(docker exec prometheus wget -qO- http://127.0.0.1:9090/api/v1/rules 2>/dev/null | grep -o '"type":"alerting"' | wc -l)
+      [ "$n_loaded" -eq 4 ] && pass "prometheus — 4 alerting rules loaded" || fail "prometheus — $n_loaded alerting rules loaded (expected 4)"
+      if docker exec prometheus wget -qO- http://127.0.0.1:9090/api/v1/alertmanagers 2>/dev/null | grep -q '"activeAlertmanagers":\[\]'; then
+        pass "prometheus — no Alertmanager configured"
+      else
+        fail "prometheus — an Alertmanager is configured or the API is unavailable"
+      fi
+    else
+      skip "prometheus container not running"
+    fi
+    if [ "$GRAF_RUNNING" = "true" ]; then
+      [ "$(docker inspect --format='{{.Config.User}}' grafana)" = "472:472" ] \
+        && pass "grafana runs as 472:472" || fail "grafana user is not 472:472"
+      [ "$(docker inspect --format='{{.HostConfig.ReadonlyRootfs}}' grafana)" = "true" ] \
+        && pass "grafana — root filesystem read-only" || fail "grafana — root filesystem writable"
+      docker inspect --format='{{.HostConfig.SecurityOpt}}' grafana | grep -q 'no-new-privileges:true' \
+        && pass "grafana — no-new-privileges" || fail "grafana — no-new-privileges missing"
+      [ "$(docker inspect --format='{{.HostConfig.Memory}}' grafana)" = "536870912" ] \
+        && pass "grafana — memory limit 512MB" || fail "grafana — memory limit is not 536870912 bytes"
+      GRAF_BIND=$(docker inspect --format='{{range $p,$b := .HostConfig.PortBindings}}{{$p}}={{range $b}}{{.HostIp}}:{{.HostPort}} {{end}}{{end}}' grafana | tr -d ' ')
+      [ "$GRAF_BIND" = "3000/tcp=127.0.0.1:3002" ] \
+        && pass "grafana — bound only to 127.0.0.1:3002" || fail "grafana — unexpected binding: $GRAF_BIND"
+      if command -v curl &>/dev/null; then
+        code=$(curl -s -o /dev/null -w '%{http_code}' -u admin:admin http://127.0.0.1:3002/api/org 2>/dev/null || echo "000")
+        [ "$code" = "401" ] \
+          && pass "grafana — default admin/admin credentials are rejected" || fail "grafana — admin/admin returned HTTP $code (expected 401)"
+      else
+        skip "curl not available — default credential check skipped"
+      fi
+    else
+      skip "grafana container not running"
     fi
   fi
 fi
