@@ -23,9 +23,9 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
 /**
- * Task 3.9 (scenarios S24 and S28; requirements 2.1, 2.8, 5.8): the explicit create-only contract cannot be bypassed.
+ * The explicit create-only contract cannot be bypassed.
  */
-@DisplayName("Create-only persistence contract (task 3.9)")
+@DisplayName("Create-only persistence contract")
 class PersistenceContractArchitectureTest {
 
     private static JavaClasses classes;
@@ -38,7 +38,7 @@ class PersistenceContractArchitectureTest {
     }
 
     @Test
-    @DisplayName("S28: the port has no save, and no implementation declares save(AiAnalysis)")
+    @DisplayName("the port has no save, and no implementation declares save(AiAnalysis)")
     void noLegacySave() {
         noMethods().that().areDeclaredIn(AiAnalysisRepositoryPort.class)
                 .should().haveName("save")
@@ -52,7 +52,7 @@ class PersistenceContractArchitectureTest {
     }
 
     @Test
-    @DisplayName("S28: the Spring Data save/saveAll of the analysis repository is called only by the lifecycle adapter")
+    @DisplayName("the Spring Data save/saveAll of the analysis repository is called only by the lifecycle adapter")
     void springDataSaveOnlyFromLifecycleAdapter() {
         DescribedPredicate<JavaMethodCall> springDataWrite = new DescribedPredicate<>("a Spring Data write on SpringDataAiAnalysisRepository") {
             @Override
@@ -68,7 +68,7 @@ class PersistenceContractArchitectureTest {
     }
 
     @Test
-    @DisplayName("S28: AiAnalysisDocument has no factory that builds identity from a bare AiAnalysis and reads no clock")
+    @DisplayName("AiAnalysisDocument has no factory that builds identity from a bare AiAnalysis and reads no clock")
     void documentHasNoIdentityGeneratingFactory() {
         noMethods().that().areDeclaredIn(AiAnalysisDocument.class).and().haveName("from")
                 .should().haveRawParameterTypes(AiAnalysis.class)
@@ -80,7 +80,7 @@ class PersistenceContractArchitectureTest {
     }
 
     @Test
-    @DisplayName("S24: the remediation orchestrator has no Kafka, scheduling or executor dependency, hence no recovery path")
+    @DisplayName("the remediation orchestrator has no Kafka, scheduling or executor dependency, hence no recovery path")
     void orchestratorHasNoRecoveryMechanism() {
         noClasses().that().haveFullyQualifiedName("com.platform.analyzer.domain.service.RemediationOrchestrator")
                 .should().dependOnClassesThat().resideInAnyPackage("org.springframework.kafka..", "org.apache.kafka..",
@@ -91,7 +91,7 @@ class PersistenceContractArchitectureTest {
     }
 
     @Test
-    @DisplayName("S29: the storage listener receives raw bytes and depends on no Kafka deserializer")
+    @DisplayName("the storage listener receives raw bytes and depends on no Kafka deserializer")
     void storageListenerReceivesBytes() {
         methods().that().areDeclaredIn(AiAnalysisStorageConsumer.class).and().areAnnotatedWith(KafkaListener.class)
                 .should().haveRawParameterTypes(byte[].class)

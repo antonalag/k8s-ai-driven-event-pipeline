@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 /**
- * pipeline-observability 20.2.6: an {@link ApplicationContextRunner} with the three real resilience configurations,
+ * An {@link ApplicationContextRunner} with the three real resilience configurations,
  * {@link CircuitBreakerMetricsConfig}, the real {@link CircuitBreakerStateAdapter} and the minimal Micrometer
  * auto-configuration (a {@code SimpleMeterRegistry}). No Kafka, no OpenSearch; the AI delegate is a lambda.
  */

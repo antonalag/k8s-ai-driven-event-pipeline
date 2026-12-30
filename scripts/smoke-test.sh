@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────
-# Phase 14 — Full Stack Smoke Test
+# Full Stack Smoke Test
 # Validates Docker Compose orchestration, healthchecks, reverse-proxy, and SPA routing
 #
 # Usage:
@@ -53,7 +53,7 @@ trap cleanup EXIT
 
 # ─── Pre-flight checks ───────────────────────────────────────────────────────
 echo "═══════════════════════════════════════════════════════════════════════════"
-echo "  Phase 14 — Full Stack Smoke Test"
+echo "  Full Stack Smoke Test"
 echo "═══════════════════════════════════════════════════════════════════════════"
 echo ""
 

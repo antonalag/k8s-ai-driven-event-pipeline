@@ -1,5 +1,5 @@
 /**
- * TypeScript interfaces for the 1-Click Remediation feature (Phase 17).
+ * TypeScript interfaces for the 1-Click Remediation feature.
  */
 
 /** Supported remediation action types */

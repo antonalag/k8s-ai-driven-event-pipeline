@@ -8,7 +8,6 @@ import com.platform.analyzer.domain.exception.AiAnalysisException;
 import net.jqwik.api.*;
 import net.jqwik.api.constraints.IntRange;
 import net.jqwik.api.constraints.StringLength;
-import org.junit.jupiter.api.Tag;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.client.HttpClientErrorException;
@@ -26,21 +25,19 @@ import static org.mockito.Mockito.*;
 
 /**
  * Property-based tests for OllamaLanguageModelAdapter error handling.
- * Feature: dynamic-ai-provider-routing.
  */
-@Tag("Feature: dynamic-ai-provider-routing")
 class OllamaAdapterPropertyTest {
 
     private final RestClient restClient = mock(RestClient.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
-     * Property 3: Ollama network error wrapping preserves context.
+     * Ollama network error wrapping preserves context.
      * For any URL and ResourceAccessException, the adapter wraps it in AiAnalysisException
      * containing the URL and original cause.
      */
     @Property(tries = 100)
-    @Tag("Property 3: Ollama network error wrapping preserves context")
+    @Label("Ollama network error wrapping preserves context")
     void networkErrorShouldWrapWithUrlAndCause(
             @ForAll @StringLength(min = 5, max = 100) String baseUrl,
             @ForAll @StringLength(min = 1, max = 200) String errorMessage) {
@@ -55,7 +52,7 @@ class OllamaAdapterPropertyTest {
         var requestBodySpec = mock(RestClient.RequestBodySpec.class);
         when(restClient.post()).thenReturn(requestBodyUriSpec);
         when(requestBodyUriSpec.uri(anyString())).thenReturn(requestBodySpec);
-        when(requestBodySpec.body(any())).thenReturn(requestBodySpec);
+        when(requestBodySpec.body(any(Object.class))).thenReturn(requestBodySpec);
         when(requestBodySpec.retrieve()).thenThrow(cause);
 
         AiAnalysisException thrown = catchThrowableOfType(
@@ -68,11 +65,11 @@ class OllamaAdapterPropertyTest {
     }
 
     /**
-     * Property 4: Ollama HTTP error wrapping preserves status code and URL.
+     * Ollama HTTP error wrapping preserves status code and URL.
      * For any HTTP error status (4xx/5xx), the adapter wraps it with code and URL.
      */
     @Property(tries = 100)
-    @Tag("Property 4: Ollama HTTP error wrapping preserves status code and URL")
+    @Label("Ollama HTTP error wrapping preserves status code and URL")
     void httpErrorShouldWrapWithStatusCodeAndUrl(
             @ForAll @IntRange(min = 400, max = 599) int statusCode,
             @ForAll @StringLength(min = 5, max = 100) String baseUrl) {
@@ -93,7 +90,7 @@ class OllamaAdapterPropertyTest {
         var requestBodySpec = mock(RestClient.RequestBodySpec.class);
         when(restClient.post()).thenReturn(requestBodyUriSpec);
         when(requestBodyUriSpec.uri(anyString())).thenReturn(requestBodySpec);
-        when(requestBodySpec.body(any())).thenReturn(requestBodySpec);
+        when(requestBodySpec.body(any(Object.class))).thenReturn(requestBodySpec);
         when(requestBodySpec.retrieve()).thenThrow(httpException);
 
         AiAnalysisException thrown = catchThrowableOfType(
@@ -107,12 +104,12 @@ class OllamaAdapterPropertyTest {
     }
 
     /**
-     * Property 5: Ollama null/empty response includes pod name.
+     * Ollama null/empty response includes pod name.
      * For any pod name, when Ollama returns null, the adapter throws AiAnalysisException
      * containing the pod name.
      */
     @Property(tries = 100)
-    @Tag("Property 5: Ollama null/empty response includes pod name")
+    @Label("Ollama null/empty response includes pod name")
     void nullResponseShouldThrowWithPodName(
             @ForAll @StringLength(min = 1, max = 80) String podName) {
 

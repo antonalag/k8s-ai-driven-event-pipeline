@@ -21,21 +21,16 @@ import static org.mockito.Mockito.when;
 
 /**
  * Property-based tests for OpenSearchAuditLogQueryAdapter query behavior.
- * Feature: audit-log-history
- *
- * Validates: Requirements 1.2, 1.3, 1.4, 1.9
  */
 class AuditLogQueryProperties {
 
     /**
-     * Property 1: Status Filter Invariant
+     * Status Filter Invariant
      * For any paginated query result from AuditLogQueryPort, every entry in the content list
      * SHALL have a status that is either REMEDIATED or DISMISSED — no PENDING documents shall ever appear.
-     *
-     * Validates: Requirements 1.2, 1.3
      */
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 1: Status filter invariant")
+    @Label("Status filter invariant")
     void allReturnedEntriesHaveResolvedStatus(
             @ForAll @IntRange(min = 0, max = 15) int remediatedCount,
             @ForAll @IntRange(min = 0, max = 15) int dismissedCount) {
@@ -85,14 +80,12 @@ class AuditLogQueryProperties {
     }
 
     /**
-     * Property 2: Descending resolvedAt Sort Invariant
+     * Descending resolvedAt Sort Invariant
      * For any paginated query result containing two or more entries, for every consecutive pair
      * (entry[i], entry[i+1]), entry[i].resolvedAt SHALL be >= entry[i+1].resolvedAt.
-     *
-     * Validates: Requirements 1.4
      */
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 2: Descending resolvedAt sort invariant")
+    @Label("Descending resolvedAt sort invariant")
     void resultsAreSortedByResolvedAtDescending(
             @ForAll @IntRange(min = 2, max = 20) int docCount) {
 
@@ -136,14 +129,12 @@ class AuditLogQueryProperties {
     }
 
     /**
-     * Property 6: Beyond-Range Page Returns Empty Content
+     * Beyond-Range Page Returns Empty Content
      * For any dataset with T total pages, requesting page p >= T SHALL return an empty content list
      * with totalElements and totalPages reflecting the actual dataset counts.
-     *
-     * Validates: Requirements 1.9
      */
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 6: Beyond-range page returns empty content")
+    @Label("Beyond-range page returns empty content")
     void beyondRangePageReturnsEmptyContent(
             @ForAll @IntRange(min = 1, max = 50) int totalElements,
             @ForAll @IntRange(min = 1, max = 10) int size) {

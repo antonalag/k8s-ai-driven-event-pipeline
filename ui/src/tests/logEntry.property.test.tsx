@@ -1,7 +1,6 @@
 /**
- * Feature: ui-observability-dashboard, Property 2: Log entry structural completeness
+ * Log entry structural completeness
  *
- * **Validates: Requirements 5.1**
  *
  * For any valid LogEntry, rendered output contains timestamp, severity tag, and message text.
  * When isStackTrace is false, all three elements (timestamp, severity tag, message) are present.
@@ -27,7 +26,7 @@ const logEntryArb = fc.record({
 
 // --- Property Test ---
 
-describe('Property 2: Log entry structural completeness', () => {
+describe('Log entry structural completeness', () => {
   it('for any valid LogEntry, rendered output contains timestamp and message text; severity tag is present when isStackTrace is false', () => {
     fc.assert(
       fc.property(logEntryArb, (entry: { timestamp: string; severity: LogSeverity; message: string; isStackTrace: boolean }) => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────
-# Phase 17 — Remediation E2E Smoke Test
+# Remediation E2E Smoke Test
 # Validates the full POST /api/v1/remediations request/response contract.
 # Runs against ai-analyzer with MCP_MODE=mock (no real cluster needed).
 #
@@ -48,7 +48,7 @@ assert_contains() {
 }
 
 echo "═══════════════════════════════════════════════════════════════"
-echo " Phase 17 — Remediation Smoke Test"
+echo " Remediation Smoke Test"
 echo " Target: $ENDPOINT"
 echo "═══════════════════════════════════════════════════════════════"
 echo ""

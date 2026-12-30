@@ -31,7 +31,7 @@ import java.util.UUID;
  * Coordinates command construction, port dispatch, and structured audit logging.
  * On successful remediation, persists a HEALTHY verdict to close the diagnostic loop.
  *
- * <p>Each handled request is counted once ({@code pipeline.remediations}, pipeline-observability 20.2.4) right after
+ * <p>Each handled request is counted once ({@code pipeline.remediations}) right after
  * {@code dispatch} returns, with the outcome assigned by origin: a {@code Failure} created by the local validation
  * of {@code dispatch} is {@code rejected}; a {@code Failure} returned by the port is {@code circuit_open} for
  * {@code CIRCUIT_OPEN} and {@code failure} otherwise; a {@link RemediationException} is {@code failure} and keeps

@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.6 (R2): records every addition and removal of {@code resilience4j.circuitbreaker.*}
+ * Records every addition and removal of {@code resilience4j.circuitbreaker.*}
  * meters on a registry, from the moment it is attached, so that a duplicated binding is detected even when it removes
  * and re-registers the same {@link Meter.Id} (which leaves the final registry state looking correct).
  */

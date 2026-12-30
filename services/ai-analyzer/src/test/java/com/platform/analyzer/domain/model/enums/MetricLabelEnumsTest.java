@@ -9,7 +9,7 @@ import java.util.Locale;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.1: every label enum has exactly the closed set of
+ * Every label enum has exactly the closed set of
  * {@code docs/contracts/pipeline-metrics.v1.yaml}, as label values (lower-case names; {@link PodPhase} as is).
  */
 class MetricLabelEnumsTest {

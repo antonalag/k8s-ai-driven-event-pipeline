@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# MCP Server — Multi-Stage Dockerfile (Phase 15 / Milestone 33)
+# MCP Server — Multi-Stage Dockerfile
 #
 # Stage 1: Build with Node 20 Alpine (TypeScript compilation)
 # Stage 2: Runtime with minimal Node 20 Alpine (production deps only)

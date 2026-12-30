@@ -1,5 +1,5 @@
 # ──────────────────────────────────────────────────────────────────────────────
-# AI Analyzer — Multi-Stage Dockerfile (Phase 14 / Milestone 31)
+# AI Analyzer — Multi-Stage Dockerfile
 #
 # Stage 1: Build with Gradle (eclipse-temurin:21-jdk-alpine)
 # Stage 2: Runtime with minimal JRE (eclipse-temurin:21-jre-alpine)

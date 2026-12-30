@@ -6,14 +6,13 @@ import App from '../../App';
 import type { ReactNode } from 'react';
 
 /**
- * Property 5: Error State Renders ProblemDetail Fields
- * Validates: Requirements 5.1
+ * Error State Renders ProblemDetail Fields
  *
  * For any ProblemDetail with defined title and detail fields, when the error display
  * renders, the DOM text content SHALL include both the title value and the detail value
  * within an element with ARIA role "alert".
  */
-describe('Feature: ui-backend-integration, Property 5: Error state renders ProblemDetail fields', () => {
+describe('Error state renders ProblemDetail fields', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn());
     vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8080');

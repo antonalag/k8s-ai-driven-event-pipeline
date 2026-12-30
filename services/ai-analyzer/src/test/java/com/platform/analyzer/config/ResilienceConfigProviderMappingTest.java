@@ -26,7 +26,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.3: the real {@code resilientAiLanguageModelPort} bean of {@link ResilienceConfig} maps
+ * The real {@code resilientAiLanguageModelPort} bean of {@link ResilienceConfig} maps
  * the validated {@code platform.ai.provider} exactly to the {@code provider} label; any other value records nothing.
  * The context does not contain {@link AiProviderValidator}.
  */

@@ -25,3 +25,4 @@
 - [ ] No breaking changes (or documented in description)
 - [ ] Documentation updated if needed
 - [ ] No secrets or credentials committed
+- [ ] No requirement, task, phase or review identifiers added to code, tests or product output (see `docs/system.spec.md` §3)

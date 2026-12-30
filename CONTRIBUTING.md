@@ -89,6 +89,7 @@ Example: `feat: add audit log pagination endpoint`
 - **Backend:** Java 21, Spring Boot 3.5, no framework annotations in domain layer
 - **Frontend:** Strict TypeScript (`noImplicitAny: true`), React + TanStack Query
 - **Testing:** JUnit 5 + jqwik (PBT) for backend, Vitest + fast-check for frontend
+- **Code vs. process:** code, tests and product output describe behavior, not requirement, task, phase or review identifiers; traceability lives in the specs and project docs. Operational identifiers (dashboard `uid`, rule groups, topics, metric names, build tags) are kept. See `docs/system.spec.md` §3, rule 3.
 
 ## Running Tests
 

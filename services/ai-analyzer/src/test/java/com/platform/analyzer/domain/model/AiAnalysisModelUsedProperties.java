@@ -21,22 +21,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Property-based tests for modelUsed field propagation and backward compatibility.
  *
- * Property 12: modelUsed Propagation from Provider Config
+ * modelUsed Propagation from Provider Config
  * For any non-blank model string M, constructing an AiAnalysis with the 8-arg constructor
  * passing M as modelUsed should yield aiAnalysis.modelUsed() == M.
- * Validates: Requirements 4.2, 4.3
  *
- * Property 13: modelUsed Backward Compatibility Default
+ * modelUsed Backward Compatibility Default
  * For AiAnalysis constructed via legacy constructors (5-arg or 7-arg), or with null/blank
  * modelUsed, the exposed modelUsed value shall be "unknown".
- * Validates: Requirements 4.1, 4.5, 4.6, 4.7
  */
 class AiAnalysisModelUsedProperties {
 
-    // ─── Property 12: modelUsed Propagation from Provider Config ─────────────────
+    // ─── modelUsed Propagation from Provider Config ─────────────────
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 12: modelUsed propagation from provider config")
+    @Label("modelUsed propagation from provider config")
     void explicitModelUsedIsPreservedExactly(@ForAll @NotBlank String modelName) {
         AiAnalysis analysis = new AiAnalysis(
                 "pod-1", "default", "CRITICAL_FAILURE", "root cause",
@@ -45,16 +43,15 @@ class AiAnalysisModelUsedProperties {
         assertThat(analysis.modelUsed()).isEqualTo(modelName);
     }
 
-    // ─── Property 12: Ollama Adapter modelUsed Propagation ─────────────────────
+    // ─── Ollama Adapter modelUsed Propagation ─────────────────────
 
     /**
-     * Validates: Requirements 4.2, 4.3
      *
      * For any non-blank model string configured in the Ollama adapter,
      * the resulting AiAnalysis.modelUsed() must equal that model string.
      */
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 12: Ollama adapter propagates configured model")
+    @Label("Ollama adapter propagates configured model")
     void ollamaAdapterPropagatesConfiguredModel(@ForAll @NotBlank String modelName) {
         String validJson = """
                 {"podName":"test-pod","namespace":"default","verdict":"CRITICAL_FAILURE","rootCauseAnalysis":"OOMKilled","recommendedActions":["Increase memory"]}
@@ -77,13 +74,12 @@ class AiAnalysisModelUsedProperties {
     }
 
     /**
-     * Validates: Requirements 4.2, 4.3
      *
      * For any non-blank model string configured in ByokProperties,
      * the resulting AiAnalysis.modelUsed() must equal that model string.
      */
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 12: BYOK adapter propagates configured model")
+    @Label("BYOK adapter propagates configured model")
     void byokAdapterPropagatesConfiguredModel(@ForAll @NotBlank String modelName) {
         String validJson = """
                 {"podName":"test-pod","namespace":"default","verdict":"CRITICAL_FAILURE","rootCauseAnalysis":"OOMKilled","recommendedActions":["Increase memory"]}
@@ -115,10 +111,10 @@ class AiAnalysisModelUsedProperties {
         assertThat(result.modelUsed()).isEqualTo(modelName);
     }
 
-    // ─── Property 13: modelUsed Backward Compatibility Default ───────────────────
+    // ─── modelUsed Backward Compatibility Default ───────────────────
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 13: modelUsed backward compatibility — 5-arg constructor")
+    @Label("modelUsed backward compatibility — 5-arg constructor")
     void fiveArgConstructorDefaultsModelUsedToUnknown(
             @ForAll @NotBlank String podName,
             @ForAll @NotBlank String verdict) {
@@ -128,7 +124,7 @@ class AiAnalysisModelUsedProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 13: modelUsed backward compatibility — 7-arg constructor")
+    @Label("modelUsed backward compatibility — 7-arg constructor")
     void sevenArgConstructorDefaultsModelUsedToUnknown(
             @ForAll @NotBlank String podName,
             @ForAll @NotBlank String verdict) {
@@ -138,7 +134,7 @@ class AiAnalysisModelUsedProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 13: modelUsed backward compatibility — null/blank defaults to unknown")
+    @Label("modelUsed backward compatibility — null/blank defaults to unknown")
     void nullOrBlankModelUsedDefaultsToUnknown(@ForAll("nullOrBlank") String modelUsed) {
         AiAnalysis analysis = new AiAnalysis(
                 "pod", "ns", "verdict", "root", List.of(), List.of(), false, modelUsed);

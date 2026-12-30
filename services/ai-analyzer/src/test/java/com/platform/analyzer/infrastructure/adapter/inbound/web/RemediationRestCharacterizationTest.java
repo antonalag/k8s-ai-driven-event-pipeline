@@ -55,7 +55,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * pipeline-observability 20.2.4, step 1: characterization of {@code POST /api/v1/remediations}. It RECORDS the
+ * Characterization of {@code POST /api/v1/remediations}. It RECORDS the
  * current HTTP responses (status, content type, body, {@code X-Correlation-Id}); it does not assert that they are
  * desirable. It runs a real embedded servlet container with the real {@link RemediationController}, the real
  * {@link GlobalExceptionHandler} and the real {@link RemediationOrchestrator}; only the external ports
@@ -65,7 +65,7 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(
         classes = RemediationRestCharacterizationTest.WebSlice.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@DisplayName("REST remediation: characterization of the current HTTP responses (20.2.4)")
+@DisplayName("REST remediation: characterization of the current HTTP responses")
 class RemediationRestCharacterizationTest {
 
     private static final String CORRELATION_ID = "11111111-2222-3333-4444-555555555555";
@@ -174,7 +174,7 @@ class RemediationRestCharacterizationTest {
     }
 
     @Test
-    @DisplayName("success with a failing HEALTHY-verdict persistence -> still 200 (route L never changes the result)")
+    @DisplayName("success with a failing HEALTHY-verdict persistence -> still 200 (HEALTHY verdict persistence never changes the result)")
     void successWithPersistenceFailure() throws Exception {
         when(remediationPort.restartDeployment(any())).thenReturn(
                 new RemediationResult.Success("restart_deployment", APPLIED, Map.of()));

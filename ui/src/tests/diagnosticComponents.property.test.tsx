@@ -1,13 +1,10 @@
 /**
- * Feature: e2e-validation-diagnostic-calibration
- * Properties 10–13: UI Diagnostic Component Property Tests
+ * UI Diagnostic Component Property Tests
  *
- * Property 10: UI renders N actions as N code blocks with copy buttons
- * Property 11: UI renders correct badge count for mcpToolsUsed
- * Property 12: UI renders all RFC 7807 fields in labeled layout
- * Property 13: UI action grouping by categorization
- *
- * Validates: Requirements 9.1, 9.2, 9.4, 9.5
+ * UI renders N actions as N code blocks with copy buttons
+ * UI renders correct badge count for mcpToolsUsed
+ * UI renders all RFC 7807 fields in labeled layout
+ * UI action grouping by categorization
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -38,9 +35,9 @@ const verificationActionArb = fc.string({ minLength: 5, maxLength: 100 }).filter
 
 const mcpToolArb = fc.constantFrom('describe_pod', 'get_events', 'get_logs');
 
-// --- Property 10: N actions → N code blocks with copy buttons ---
+// --- N actions → N code blocks with copy buttons ---
 
-describe('Property 10: UI renders N actions as N code blocks with copy buttons', () => {
+describe('UI renders N actions as N code blocks with copy buttons', () => {
   it('for any list of 1-5 actions, renders exactly N action blocks each with a copy button', () => {
     fc.assert(
       fc.property(
@@ -78,9 +75,9 @@ describe('Property 10: UI renders N actions as N code blocks with copy buttons',
   });
 });
 
-// --- Property 11: Correct badge count for mcpToolsUsed ---
+// --- Correct badge count for mcpToolsUsed ---
 
-describe('Property 11: UI renders correct badge count for mcpToolsUsed', () => {
+describe('UI renders correct badge count for mcpToolsUsed', () => {
   it('for any subset of MCP tools (0-3), renders exactly N badges', () => {
     fc.assert(
       fc.property(
@@ -121,9 +118,9 @@ describe('Property 11: UI renders correct badge count for mcpToolsUsed', () => {
   });
 });
 
-// --- Property 12: RFC 7807 fields rendered in labeled layout ---
+// --- RFC 7807 fields rendered in labeled layout ---
 
-describe('Property 12: UI renders all RFC 7807 fields in labeled layout', () => {
+describe('UI renders all RFC 7807 fields in labeled layout', () => {
   it('for any ProblemDetail with all fields present, renders type/title/status/detail in labeled rows', { timeout: 30000 }, () => {
     fc.assert(
       fc.property(
@@ -177,9 +174,9 @@ describe('Property 12: UI renders all RFC 7807 fields in labeled layout', () => 
   });
 });
 
-// --- Property 13: UI action grouping by categorization ---
+// --- UI action grouping by categorization ---
 
-describe('Property 13: UI action grouping by categorization', () => {
+describe('UI action grouping by categorization', () => {
   it('categorizeAction correctly routes kubectl commands to kubectl-commands category', () => {
     fc.assert(
       fc.property(kubectlActionArb, (action: string) => {

@@ -41,7 +41,7 @@ import java.util.Properties;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Task 20.1.3 (spec pipeline-observability): Actuator runs on its own management port, exposes only
+ * Actuator runs on its own management port, exposes only
  * {@code health} and {@code prometheus} there, and the application port serves no Actuator endpoint.
  *
  * <p>Minimal context: web server, MVC, Actuator endpoints, management context and metrics export only; no Kafka,
@@ -54,7 +54,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(classes = ActuatorManagementExposureTest.Slice.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureObservability(tracing = false)
-@DisplayName("Actuator management port and Prometheus exposure (task 20.1.3)")
+@DisplayName("Actuator management port and Prometheus exposure")
 class ActuatorManagementExposureTest {
 
     @Configuration(proxyBeanMethods = false)

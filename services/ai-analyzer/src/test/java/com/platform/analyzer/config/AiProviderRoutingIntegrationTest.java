@@ -13,8 +13,8 @@ import com.platform.analyzer.infrastructure.config.bean.OllamaConfig;
 import com.platform.analyzer.infrastructure.config.properties.ByokProperties;
 import com.platform.analyzer.infrastructure.config.properties.PlatformProperties;
 import com.platform.analyzer.infrastructure.prompt.DefaultPromptCalibrationStrategy;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -29,9 +29,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Integration tests for mutual exclusivity of AI provider beans.
- * Feature: dynamic-ai-provider-routing, Property 1: Mutual exclusivity of provider beans.
+ * Mutual exclusivity of provider beans.
  */
-@Tag("Feature: dynamic-ai-provider-routing, Property 1: Mutual exclusivity of provider beans")
+@DisplayName("Mutual exclusivity of provider beans")
 class AiProviderRoutingIntegrationTest {
 
     @Configuration

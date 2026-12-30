@@ -27,7 +27,7 @@ import java.util.Set;
  * suppressed throwables breadth first with an identity-based visited set and a node cap, guards every accessor,
  * and falls back to the HTTP status when no type can be read (absent, empty, non-JSON or wrongly shaped body).
  *
- * <p><b>Client translation failure (H-15).</b> A {@link NullPointerException} with no cause, no suppressed
+ * <p><b>Client translation failure.</b> A {@link NullPointerException} with no cause, no suppressed
  * exceptions and a top stack frame in {@code OpenSearchExceptionTranslator} (spring-data-opensearch) is what the client
  * throws when a JSON error body lacks a numeric {@code status}; status and type are then unrecoverable. It is the only
  * {@code NullPointerException} given this meaning.
@@ -42,7 +42,7 @@ final class OpenSearchFailureClassifier {
         PERMANENT,
         /** Authentication or authorization (a configuration problem); permanent. */
         ACCESS_DENIED,
-        /** H-15: the client's translator failed; unclassified, handled as transient. */
+        /** The client's translator failed; unclassified, handled as transient. */
         CLIENT_TRANSLATION_FAILURE
     }
 
@@ -107,7 +107,7 @@ final class OpenSearchFailureClassifier {
         }
     }
 
-    /** Type first, then HTTP status (requirement 7.2). */
+    /** Type first, then HTTP status. */
     private static Kind decide(String type, Integer status) {
         if ("cluster_block_exception".equals(type)) {
             return Kind.TRANSIENT;

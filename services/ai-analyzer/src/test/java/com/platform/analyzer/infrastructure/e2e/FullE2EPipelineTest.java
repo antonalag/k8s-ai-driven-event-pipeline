@@ -47,8 +47,6 @@ import static org.mockito.Mockito.when;
  * 2. Processing them through PodAnalyzerService with mocked dependencies
  * 3. Verifying the output AiAnalysis contains correct fields and typology-appropriate actions
  * 4. Verifying Makefile targets are syntactically valid
- *
- * Validates: Requirements 2.1–2.6, 3.1–3.6, 4.1–4.5, 5.1–5.6, 6.1–6.6, 10.1–10.7
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

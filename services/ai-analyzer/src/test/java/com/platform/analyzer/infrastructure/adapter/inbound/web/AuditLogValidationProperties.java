@@ -12,18 +12,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Property-based tests for audit log parameter validation at the controller level.
- *
- * Validates: Requirements 1.8, 2.4
  */
 class AuditLogValidationProperties {
 
     private final AuditLogQueryPort stubPort = (page, size) ->
             new AuditLogPage(List.of(), 0, page, 0);
 
-    // ─── Property 4: Invalid Parameter Rejection — Negative Page ─────────────────
+    // ─── Invalid Parameter Rejection — Negative Page ─────────────────
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 4: Invalid parameter rejection — negative page")
+    @Label("Invalid parameter rejection — negative page")
     void negativePagesAreRejected(@ForAll("negativePage") int page) {
         AuditLogController controller = new AuditLogController(stubPort);
 
@@ -31,10 +29,10 @@ class AuditLogValidationProperties {
                 .isInstanceOf(AuditLogValidationException.class);
     }
 
-    // ─── Property 4: Invalid Parameter Rejection — Zero or Negative Size ─────────
+    // ─── Invalid Parameter Rejection — Zero or Negative Size ─────────
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 4: Invalid parameter rejection — zero or negative size")
+    @Label("Invalid parameter rejection — zero or negative size")
     void zeroOrNegativeSizeIsRejected(@ForAll("invalidSize") int size) {
         AuditLogController controller = new AuditLogController(stubPort);
 

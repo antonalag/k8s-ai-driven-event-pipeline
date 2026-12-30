@@ -7,7 +7,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.platform.analyzer.domain.model.enums.AnalysisOrigin;
 import com.platform.analyzer.domain.model.valueobject.AiAnalysis;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -19,10 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * T4 (pipeline-observability 20.2.0): the application's Spring {@code ObjectMapper} ignores the structural
+ * The application's Spring {@code ObjectMapper} ignores the structural
  * {@code origin} of {@link AiAnalysis} in both directions.
  */
-@Tag("Feature: pipeline-observability")
 class AiAnalysisOriginJacksonTest {
 
     private static final List<String> FIELDS_BEFORE_ORIGIN = List.of(
@@ -90,7 +88,7 @@ class AiAnalysisOriginJacksonTest {
         assertThat(pretty).doesNotContain("origin").doesNotContain("FALLBACK");
     }
 
-    /** Replica of the mixin before 20.2.0 (no origin guard): negative control showing that the guard is needed. */
+    /** Replica of the mixin without the origin guard: negative control showing that the guard is needed. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     abstract static class MixinWithoutOriginGuard {
     }

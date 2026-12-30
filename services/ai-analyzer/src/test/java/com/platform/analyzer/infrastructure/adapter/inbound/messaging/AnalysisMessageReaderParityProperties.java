@@ -20,7 +20,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Property S29 (task 4.1a, requirement 5.9): for the same analysis payload, the {@code Instant}, the epoch
+ * For the same analysis payload, the {@code Instant}, the epoch
  * milliseconds and the {@link AnalysisId} obtained through the direct path (the typed {@code JsonDeserializer}
  * configured like the listener, used as the reference) and through {@link AnalysisMessageReader} are identical,
  * including values whose nanoseconds round differently as a {@code double}.

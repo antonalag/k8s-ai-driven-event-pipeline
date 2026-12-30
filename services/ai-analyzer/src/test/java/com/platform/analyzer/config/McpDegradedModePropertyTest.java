@@ -7,7 +7,6 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import net.jqwik.api.*;
-import org.junit.jupiter.api.Tag;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Duration;
@@ -17,24 +16,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Property-based test for Circuit Breaker Degraded Mode behavior.
  *
- * <p><b>Property 9:</b> For any analysis produced when the MCP circuit breaker is in OPEN state
+ * <p>For any analysis produced when the MCP circuit breaker is in OPEN state
  * or when all MCP calls time out, the resulting {@code AiAnalysis} SHALL have
  * {@code mcpContextAvailable == false} and the analysis SHALL still be produced using
  * the original Kafka event and OpenSearch history.
- *
- * <p><b>Validates: Requirements 6.2, 6.3</b>
  */
-@Tag("Feature: mcp-intelligence-layer, Property 9: Circuit Breaker Degraded Mode")
+@Label("MCP circuit breaker degraded mode")
 class McpDegradedModePropertyTest {
 
-    // ─── Property 9a: Circuit Breaker OPEN → returns EnrichedContext.EMPTY ───────
+    // ─── Circuit Breaker OPEN → returns EnrichedContext.EMPTY ───────
 
     /**
      * When the MCP circuit breaker is forced to OPEN state, calling retrieveContext
      * with any podName/namespace SHALL return EnrichedContext.EMPTY, proving the
      * pipeline continues in degraded mode (mcpContextAvailable will be false).
-     *
-     * Validates: Requirements 6.2, 6.3
      */
     @Property(tries = 100)
     void circuitBreakerOpenReturnsEmptyContext(
@@ -77,14 +72,12 @@ class McpDegradedModePropertyTest {
         assertThat(result.toolsUsed()).isEmpty();
     }
 
-    // ─── Property 9b: ResourceAccessException (timeout) → returns EMPTY ──────────
+    // ─── ResourceAccessException (timeout) → returns EMPTY ──────────
 
     /**
      * When the MCP delegate throws ResourceAccessException (simulating a timeout),
      * the resilient adapter SHALL return EnrichedContext.EMPTY, proving degraded mode
      * activates on network failures.
-     *
-     * Validates: Requirements 6.2, 6.3
      */
     @Property(tries = 100)
     void timeoutExceptionReturnsEmptyContext(
@@ -123,13 +116,11 @@ class McpDegradedModePropertyTest {
         assertThat(result.toolsUsed()).isEmpty();
     }
 
-    // ─── Property 9c: EnrichedContext.EMPTY has correct degraded-mode semantics ──
+    // ─── EnrichedContext.EMPTY has correct degraded-mode semantics ──
 
     /**
      * EnrichedContext.EMPTY always reports hasContent() == false, proving that
      * any analysis built from EMPTY context will have mcpContextAvailable == false.
-     *
-     * Validates: Requirements 6.3
      */
     @Property(tries = 100)
     void emptyContextAlwaysReportsNoContent(

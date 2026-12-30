@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Unit tests for CORS configuration using MockMvc.
- * Validates: Requirements 4.1, 4.2, 4.6, 4.7
  */
 @WebMvcTest(controllers = AiAnalysisQueryController.class)
 @Import(CorsConfig.class)

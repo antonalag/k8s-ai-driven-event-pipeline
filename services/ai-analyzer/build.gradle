@@ -23,7 +23,7 @@ dependencies {
 
     // Spring Boot Actuator — health endpoint for container probes
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
-    // Prometheus registry for /actuator/prometheus (pipeline-observability 20.1); version managed by the Spring Boot BOM
+    // Prometheus registry for /actuator/prometheus; version managed by the Spring Boot BOM
     implementation 'io.micrometer:micrometer-registry-prometheus'
 
     // Jakarta Bean Validation — required for @NotBlank on @ConfigurationProperties records
@@ -39,7 +39,7 @@ dependencies {
 
     // Resilience4j — Circuit Breaker (Pipeline Resilience)
     implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.2.0'
-    // Resilience4j Micrometer binders (pipeline-observability 20.2.6); aligned with resilience4j-circuitbreaker 2.2.0,
+    // Resilience4j Micrometer binders for the circuit-breaker metrics; aligned with resilience4j-circuitbreaker 2.2.0,
     // no Spring Boot starter
     implementation 'io.github.resilience4j:resilience4j-micrometer:2.2.0'
 
@@ -58,12 +58,12 @@ dependencies {
     // Architecture Tests (ArchUnit)
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'
 
-    // Integration tests against a real OpenSearch container (opensearch-persistence-reliability).
+    // Integration tests against a real OpenSearch container.
     // No explicit version: the Spring Boot BOM manages it (3.5.14 -> 1.21.4).
     testImplementation 'org.testcontainers:junit-jupiter'
 }
 
-// Normative metrics contract read by the conformance tests (pipeline-observability 20.2.7). Declared as an input so
+// Normative metrics contract read by the conformance tests. Declared as an input so
 // that a change of the contract alone re-runs the tests; the contract is never copied into the test resources.
 def metricsContract = rootProject.file('docs/contracts/pipeline-metrics.v1.yaml')
 tasks.withType(Test).configureEach {
@@ -89,7 +89,7 @@ tasks.register('integrationTest', Test) {
     }
     shouldRunAfter tasks.named('test')
 }
-// Metrics measurement harness (JUnit tag "measurement", pipeline-observability 20.2.8/20.2.9): embedded Kafka broker,
+// Metrics measurement harness (JUnit tag "measurement"): embedded Kafka broker,
 // waits at least two Kafka client-metrics refresh cycles (> 120 s). Not part of `test`, `integrationTest` or `check`.
 tasks.register('metricsMeasurement', Test) {
     description = 'Measures exported metric families with an embedded Kafka broker (tag "measurement").'

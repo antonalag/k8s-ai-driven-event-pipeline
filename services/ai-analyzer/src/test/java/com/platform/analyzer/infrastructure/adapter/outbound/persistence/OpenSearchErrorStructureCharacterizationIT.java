@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Task 1.5: characterization, through the service's real client stack and a real OpenSearch container, of the
+ * Characterization, through the service's real client stack and a real OpenSearch container, of the
  * exception structure produced by version conflicts, cluster blocks and security-plugin answers (401, 403).
  * Two containers with the same digest-pinned image: one with the security plugin disabled (as the service's
  * compose file) and one with it enabled (self-signed HTTPS; test-only dummy credentials).
@@ -40,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @Tag("integration")
 @Testcontainers
-@DisplayName("Real OpenSearch error structure through the real client (task 1.5)")
+@DisplayName("Real OpenSearch error structure through the real client")
 class OpenSearchErrorStructureCharacterizationIT {
 
     /** Test-only dummy credentials for a throwaway container; they protect nothing. */
@@ -102,13 +102,6 @@ class OpenSearchErrorStructureCharacterizationIT {
         return response.statusCode() + "|" + response.body();
     }
 
-    private static void report(String label, Throwable failure, OpenSearchFailureClassifier.Classification extraction) {
-        Throwable cause = failure.getCause();
-        System.out.println("EVIDENCE real " + label + " -> " + failure.getClass().getName()
-                + " | cause=" + (cause == null ? null : cause.getClass().getName())
-                + " | suppressedOnCause=" + (cause == null ? 0 : cause.getSuppressed().length)
-                + " | classification=" + extraction);
-    }
 
     // ── plain container (security disabled, as in the service's compose file) ──
 
@@ -128,7 +121,6 @@ class OpenSearchErrorStructureCharacterizationIT {
             immediate.index(OpenSearchClientTestSupport.createQuery("d1"), index);
             Throwable create409 = catching(() -> immediate.index(OpenSearchClientTestSupport.createQuery("d1"), index));
             OpenSearchFailureClassifier.Classification e409 = OpenSearchFailureClassifier.classify(create409);
-            report("create-409", create409, e409);
             assertThat(create409).isInstanceOf(UncategorizedElasticsearchException.class);
             assertThat(create409).isNotInstanceOf(OptimisticLockingFailureException.class);
             assertThat(create409.getCause()).isInstanceOf(OpenSearchStatusException.class);
@@ -143,7 +135,6 @@ class OpenSearchErrorStructureCharacterizationIT {
             stale.status = "REMEDIATED";
             Throwable lock = catching(() -> immediate.save(stale));
             OpenSearchFailureClassifier.Classification eLock = OpenSearchFailureClassifier.classify(lock);
-            report("stale-seq-no", lock, eLock);
             assertThat(lock).isInstanceOf(OptimisticLockingFailureException.class);
             assertThat(eLock).isEqualTo(new OpenSearchFailureClassifier.Classification(OpenSearchFailureClassifier.Kind.TRANSIENT, 409, "version_conflict_engine_exception"));
             assertThat(operations.get("d1", Probe.class).status).isEqualTo("DISMISSED");
@@ -156,7 +147,6 @@ class OpenSearchErrorStructureCharacterizationIT {
             }
             Throwable block = catching(() -> immediate.index(OpenSearchClientTestSupport.createQuery("d2"), index));
             OpenSearchFailureClassifier.Classification eBlock = OpenSearchFailureClassifier.classify(block);
-            report("cluster-block-403", block, eBlock);
             assertThat(block.getCause()).isInstanceOf(OpenSearchStatusException.class);
             assertThat(((OpenSearchStatusException) block.getCause()).getMetadataKeys()).isEmpty();
             assertThat(eBlock).isEqualTo(new OpenSearchFailureClassifier.Classification(OpenSearchFailureClassifier.Kind.TRANSIENT, 403, "cluster_block_exception"));
@@ -175,7 +165,6 @@ class OpenSearchErrorStructureCharacterizationIT {
     void securityPluginAnswers() throws Exception {
         // What the server really sends.
         String unauthorized = raw("GET", securedUri() + "/", "admin", "wrong-Password-1!", null);
-        System.out.println("EVIDENCE raw 401 (bad password) -> " + unauthorized);
         assertThat(unauthorized).isEqualTo("401|Unauthorized");   // plain text: no JSON, no error.type
         assertThat(raw("GET", securedUri() + "/", null, null, null)).isEqualTo("401|Unauthorized");
 
@@ -184,7 +173,6 @@ class OpenSearchErrorStructureCharacterizationIT {
         assertThat(created).startsWith("201|");
         String forbidden = raw("PUT", securedUri() + "/characterization-idx/_create/x",
                 LIMITED_USER, LIMITED_PASSWORD, "{\"status\":\"PENDING\"}");
-        System.out.println("EVIDENCE raw 403 (user without roles) -> " + forbidden);
         assertThat(forbidden).startsWith("403|").contains("\"type\":\"security_exception\"");
 
         // What the service's client stack surfaces for the same answers.
@@ -192,7 +180,6 @@ class OpenSearchErrorStructureCharacterizationIT {
             Throwable failure = catching(() -> operations.index(OpenSearchClientTestSupport.createQuery("a1"),
                     IndexCoordinates.of("characterization-idx")));
             OpenSearchFailureClassifier.Classification extraction = OpenSearchFailureClassifier.classify(failure);
-            report("security-401-bad-password", failure, extraction);
             assertThat(failure).isInstanceOf(UncategorizedElasticsearchException.class);
             assertThat(failure.getCause()).isInstanceOf(OpenSearchStatusException.class);
             assertThat(extraction).isEqualTo(new OpenSearchFailureClassifier.Classification(OpenSearchFailureClassifier.Kind.ACCESS_DENIED, 401, null));
@@ -201,7 +188,6 @@ class OpenSearchErrorStructureCharacterizationIT {
             Throwable failure = catching(() -> operations.index(OpenSearchClientTestSupport.createQuery("a2"),
                     IndexCoordinates.of("characterization-idx")));
             OpenSearchFailureClassifier.Classification extraction = OpenSearchFailureClassifier.classify(failure);
-            report("security-403-no-permission", failure, extraction);
             assertThat(failure).isInstanceOf(UncategorizedElasticsearchException.class);
             assertThat(extraction).isEqualTo(new OpenSearchFailureClassifier.Classification(OpenSearchFailureClassifier.Kind.ACCESS_DENIED, 403, "security_exception"));
         });

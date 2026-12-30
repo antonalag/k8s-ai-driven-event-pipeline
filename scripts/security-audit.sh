@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ──────────────────────────────────────────────────────────────────────────────
-# Security Compliance Audit Script — Phase 14
+# Security Compliance Audit Script
 #
 # Performs both STATIC (file-based) and RUNTIME (container-based) security
 # verification checks against the platform containers.

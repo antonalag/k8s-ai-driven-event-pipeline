@@ -10,11 +10,11 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.7–20.2.9 (contract 1.1.0): structural rules of the {@code frameworkMetrics} section of the
+ * Structural rules of the {@code frameworkMetrics} section of the
  * approved contract, read with SnakeYAML. No value is hard-coded: availability values come from
  * {@code labelPolicy.frameworkMetrics.availability}, budgets and counts from each entry.
  */
-@DisplayName("Framework section of the approved contract is well formed (1.1.0)")
+@DisplayName("Framework section of the approved contract is well formed")
 class FrameworkMetricsContractStructureTest {
 
     private final MetricsContract contract = MetricsContract.load();

@@ -24,17 +24,13 @@ import static org.mockito.Mockito.*;
 
 /**
  * Property-based tests for DismissAnalysisService.
- * Feature: analysis-dismissal
  */
 class DismissAnalysisServiceProperties {
 
-    // ─── Property 4: Lifecycle Event Publication ─────────────────────────────────
+    // ─── Lifecycle Event Publication ─────────────────────────────────
 
-    /**
-     * Validates: Requirements 4.4, 6.1
-     */
     @Property(tries = 100)
-    @Label("Feature: analysis-dismissal, Property 4: Lifecycle event publication on dismiss")
+    @Label("Lifecycle event publication on dismiss")
     void successfulDismissPublishesExactlyOneEventWithCorrectFields(
             @ForAll @NotBlank String analysisId,
             @ForAll("validAnalysis") AiAnalysis analysis,
@@ -66,13 +62,10 @@ class DismissAnalysisServiceProperties {
         assertThat(event.resolvedAt()).isNotNull();
     }
 
-    // ─── Property 5: Already-Resolved Rejection ──────────────────────────────────
+    // ─── Already-Resolved Rejection ──────────────────────────────────
 
-    /**
-     * Validates: Requirements 3.3, 4.5
-     */
     @Property(tries = 100)
-    @Label("Feature: analysis-dismissal, Property 5: Already-resolved rejection — DISMISSED")
+    @Label("Already-resolved rejection — DISMISSED")
     void dismissOnDismissedThrowsAlreadyResolved(
             @ForAll @NotBlank String analysisId,
             @ForAll("validAnalysis") AiAnalysis analysis,
@@ -92,11 +85,8 @@ class DismissAnalysisServiceProperties {
         verify(messagingPort, never()).publishLifecycleEvent(any());
     }
 
-    /**
-     * Validates: Requirements 3.3, 4.5
-     */
     @Property(tries = 100)
-    @Label("Feature: analysis-dismissal, Property 5: Already-resolved rejection — REMEDIATED")
+    @Label("Already-resolved rejection — REMEDIATED")
     void dismissOnRemediatedThrowsAlreadyResolved(
             @ForAll @NotBlank String analysisId,
             @ForAll("validAnalysis") AiAnalysis analysis,
@@ -116,11 +106,8 @@ class DismissAnalysisServiceProperties {
         verify(messagingPort, never()).publishLifecycleEvent(any());
     }
 
-    /**
-     * Validates: Requirements 3.3, 4.5
-     */
     @Property(tries = 100)
-    @Label("Feature: analysis-dismissal, Property 5: Not-found rejection")
+    @Label("Not-found rejection")
     void dismissOnNonExistentIdThrowsNotFoundException(
             @ForAll @NotBlank String analysisId,
             @ForAll @NotBlank String reason) {

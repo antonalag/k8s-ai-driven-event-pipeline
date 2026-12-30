@@ -9,7 +9,6 @@ import com.tngtech.archunit.core.domain.JavaFieldAccess;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,11 +17,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * T5 (pipeline-observability 20.2.0): only the AI resilience decorator sets {@link AnalysisOrigin#FALLBACK};
+ * Only the AI resilience decorator sets {@link AnalysisOrigin#FALLBACK};
  * the domain stays free of Jackson and Micrometer. Read access to {@code FALLBACK} is also allowed to
- * {@link PodEventConsumer}, which classifies the {@code processed} outcome (20.2.2, requirements.md 16.2(b)).
+ * {@link PodEventConsumer}, which classifies the {@code processed} outcome.
  */
-@Tag("Feature: pipeline-observability")
 class AnalysisOriginArchitectureTest {
 
     private static JavaClasses production;
@@ -41,8 +39,8 @@ class AnalysisOriginArchitectureTest {
                 .and().doNotHaveFullyQualifiedName(AnalysisOrigin.class.getName())
                 .and().doNotHaveFullyQualifiedName(PodEventConsumer.class.getName())
                 .should().accessField(AnalysisOrigin.class, "FALLBACK")
-                .because("FALLBACK is set only by ResilientAiLanguageModelAdapter.buildDegradedAnalysis (R4) and read "
-                        + "only by PodEventConsumer to classify the processed outcome (20.2.2)")
+                .because("FALLBACK is set only by ResilientAiLanguageModelAdapter.buildDegradedAnalysis and read "
+                        + "only by PodEventConsumer to classify the processed outcome")
                 .check(production);
     }
 
@@ -65,7 +63,7 @@ class AnalysisOriginArchitectureTest {
                 .should().callConstructor(AiAnalysis.class,
                         String.class, String.class, String.class, String.class, List.class, List.class,
                         boolean.class, String.class, AnalysisOrigin.class)
-                .because("every other production call site must use the constructors that yield REGULAR (R4)")
+                .because("every other production call site must use the constructors that yield REGULAR")
                 .check(production);
     }
 

@@ -21,11 +21,11 @@ import java.time.LocalDateTime;
  * Coordinates lifecycle state transition, persistence, event publication,
  * and structured audit logging.
  *
- * <p>Each request is counted once ({@code pipeline.dismissals}, pipeline-observability 20.2.5): {@code dismissed}
+ * <p>Each request is counted once ({@code pipeline.dismissals}): {@code dismissed}
  * as soon as {@code save} returns; {@code not_found} / {@code already_resolved} for the two business exceptions,
  * whether thrown by the read or by {@code save}; {@code error} for any other {@link RuntimeException} up to and
  * including {@code save}. A synchronous failure of the later {@code publishLifecycleEvent} is counted as a hand-off
- * failure ({@code lifecycle_change}), not as a failed dismissal; asynchronous broker failures are not detected (TD-1).
+ * failure ({@code lifecycle_change}), not as a failed dismissal; an asynchronous Kafka send failure is only logged and is neither propagated nor counted.
  * Every exception keeps propagating unchanged.
  */
 public class DismissAnalysisService implements DismissAnalysisUseCase {

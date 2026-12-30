@@ -22,8 +22,8 @@ import java.util.List;
  * Decorator that wraps a real AiLanguageModelPort adapter with Resilience4j
  * Circuit Breaker logic. Produces a degraded AiAnalysis on failure or open state.
  *
- * <p>Records the duration of each analysis attempt ({@code pipeline.ai.analysis.duration}, pipeline-observability
- * 20.2.3): {@code success} when the delegate returns, {@code error} when it throws {@link AiAnalysisException} or
+ * <p>Records the duration of each analysis attempt ({@code pipeline.ai.analysis.duration}):
+ * {@code success} when the delegate returns, {@code error} when it throws {@link AiAnalysisException} or
  * {@link ResourceAccessException}, {@code fallback} when the circuit breaker does not permit the call. Exceptions this
  * decorator does not catch record no sample and propagate unchanged.
  */
@@ -85,7 +85,7 @@ public class ResilientAiLanguageModelAdapter implements AiLanguageModelPort {
     /**
      * Produces a valid degraded AiAnalysis in constant time (&lt;1ms).
      * Pure method — no I/O, no allocations beyond the record itself.
-     * Explicitly sets Phase 15 metadata: mcpToolsUsed empty, mcpContextAvailable false.
+     * Explicitly sets the MCP metadata: mcpToolsUsed empty, mcpContextAvailable false.
      */
     public AiAnalysis buildDegradedAnalysis(KubernetesEvent event) {
         return new AiAnalysis(

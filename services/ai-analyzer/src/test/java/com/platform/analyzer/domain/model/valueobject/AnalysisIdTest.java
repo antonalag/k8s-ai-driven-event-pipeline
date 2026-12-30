@@ -9,7 +9,7 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("AnalysisId (task 2.1)")
+@DisplayName("AnalysisId")
 class AnalysisIdTest {
 
     private static final Instant ANALYZED_AT = Instant.parse("2026-07-30T10:15:30.123456789Z");

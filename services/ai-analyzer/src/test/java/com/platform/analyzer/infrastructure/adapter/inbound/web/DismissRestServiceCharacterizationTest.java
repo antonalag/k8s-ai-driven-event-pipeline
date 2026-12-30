@@ -51,10 +51,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * pipeline-observability 20.2.5, step 1: characterization of {@code POST /api/v1/analyses/{id}/dismiss} with the
+ * Characterization of {@code POST /api/v1/analyses/{id}/dismiss} with the
  * REAL {@link DismissAnalysisService} (not a mocked use case) for the two failure paths that
  * {@code RestFailureCharacterizationTest} only covers with a mocked use case: a persistence failure and a synchronous
- * publication failure after a successful save (KL-3). It RECORDS current behavior; it does not assert that the
+ * publication failure after a successful save. It RECORDS current behavior; it does not assert that the
  * behavior is desirable. Real embedded servlet container, real {@link AnalysisDismissalController} and
  * {@link GlobalExceptionHandler}; only the external ports are mocked. The same assertions must hold after the
  * instrumentation; only the service construction in {@link WebSlice} may change.
@@ -62,7 +62,7 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(
         classes = DismissRestServiceCharacterizationTest.WebSlice.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@DisplayName("REST dismiss with the real service: characterization of persistence and publication failures (20.2.5)")
+@DisplayName("REST dismiss with the real service: characterization of persistence and publication failures")
 class DismissRestServiceCharacterizationTest {
 
     private static final String ID = "payment-7d9f8b-xkp2q-1785406530123";
@@ -160,7 +160,7 @@ class DismissRestServiceCharacterizationTest {
     }
 
     @Test
-    @DisplayName("synchronous publication failure after a successful save -> framework default 500 (KL-3), saved once")
+    @DisplayName("synchronous publication failure after a successful save -> framework default 500, saved once")
     void publicationFailureAfterSave() throws Exception {
         doThrow(new KafkaException("secret-publish-detail")).when(messagingPort).publishLifecycleEvent(any());
 

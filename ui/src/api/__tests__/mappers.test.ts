@@ -5,7 +5,7 @@ import type { AiAnalysisResponse } from '../../types/api';
 import type { ProblemDetail } from '../../types/api';
 
 /**
- * Arbitrary generator for AiAnalysisResponse — exported for reuse in other test files (e.g., task 2.3).
+ * Arbitrary generator for AiAnalysisResponse — exported for reuse in other test files.
  */
 export const arbAiAnalysisResponse: fc.Arbitrary<AiAnalysisResponse> = fc.record({
   podName: fc.string({ minLength: 1, maxLength: 63 }),
@@ -17,10 +17,9 @@ export const arbAiAnalysisResponse: fc.Arbitrary<AiAnalysisResponse> = fc.record
 });
 
 /**
- * Property 1: DTO Mapping Structural Completeness
- * Validates: Requirements 3.3, 8.1, 8.2, 8.3, 8.5, 8.7
+ * DTO Mapping Structural Completeness
  */
-describe('Feature: ui-backend-integration, Property 1: DTO mapping structural completeness', () => {
+describe('DTO mapping structural completeness', () => {
   it('problemDetail.status equals VERDICT_DISPLAY_MAP[verdict]', () => {
     fc.assert(
       fc.property(arbAiAnalysisResponse, (response) => {
@@ -85,15 +84,14 @@ describe('Feature: ui-backend-integration, Property 1: DTO mapping structural co
 });
 
 /**
- * Property 4: ProblemDetail Display Mapping with Fallbacks
- * Validates: Requirements 7.5, 7.6
+ * ProblemDetail Display Mapping with Fallbacks
  *
  * For any ProblemDetail object with an arbitrary subset of fields defined or undefined,
  * mapProblemDetailToDisplay SHALL produce a ProblemDetailDisplay where every field is
  * a non-empty string — either the mapped value when defined, or the designated fallback
  * placeholder when undefined.
  */
-describe('Feature: ui-backend-integration, Property 4: ProblemDetail display mapping with fallbacks', () => {
+describe('ProblemDetail display mapping with fallbacks', () => {
   const arbProblemDetail = fc.record({
     type: fc.option(fc.webUrl(), { nil: undefined }),
     title: fc.option(fc.string({ minLength: 1 }), { nil: undefined }),
@@ -166,14 +164,13 @@ describe('Feature: ui-backend-integration, Property 4: ProblemDetail display map
 
 
 /**
- * Property 2: Correlated Event Derivation
- * Validates: Requirements 3.4
+ * Correlated Event Derivation
  *
  * For any array of valid AiAnalysisResponse records, mapToCorrelatedEvents SHALL produce
  * a CorrelatedEvent[] of the same length, where each entry's severity matches the
  * deterministic verdict mapping and description equals the corresponding rootCauseAnalysis.
  */
-describe('Feature: ui-backend-integration, Property 2: Correlated event derivation', () => {
+describe('Correlated event derivation', () => {
   it('output array length equals input array length', () => {
     fc.assert(
       fc.property(fc.array(arbAiAnalysisResponse, { maxLength: 20 }), (responses) => {

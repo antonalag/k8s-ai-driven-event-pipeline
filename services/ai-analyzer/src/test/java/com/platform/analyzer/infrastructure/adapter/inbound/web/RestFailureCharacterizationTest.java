@@ -38,7 +38,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 /**
- * Task 1.5 (opensearch-persistence-reliability, requirement 10.6, V11, KL-3): characterization of the
+ * Characterization of the
  * HTTP response of {@code POST /api/v1/analyses/{id}/dismiss} when the use case throws something that no
  * {@code @ExceptionHandler} handles, as a persistence failure would today.
  *
@@ -51,7 +51,7 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(
         classes = RestFailureCharacterizationTest.WebSlice.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@DisplayName("REST dismiss: HTTP response to unhandled failures (task 1.5)")
+@DisplayName("REST dismiss: HTTP response to unhandled failures")
 class RestFailureCharacterizationTest {
 
     @Configuration

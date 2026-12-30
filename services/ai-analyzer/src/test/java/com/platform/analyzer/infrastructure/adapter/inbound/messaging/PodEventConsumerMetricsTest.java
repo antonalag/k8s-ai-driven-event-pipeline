@@ -50,8 +50,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * pipeline-observability 20.2.2: event-flow and hand-off metrics of {@link PodEventConsumer}, with the real
- * Micrometer adapters of 20.2.1 on a {@code SimpleMeterRegistry}, a mocked {@link PodAnalyzerService}, a mocked
+ * Event-flow and hand-off metrics of {@link PodEventConsumer}, with the real
+ * Micrometer adapters on a {@code SimpleMeterRegistry}, a mocked {@link PodAnalyzerService}, a mocked
  * {@link LmMessagingPort} and a real {@link ObjectMapper}.
  */
 class PodEventConsumerMetricsTest {

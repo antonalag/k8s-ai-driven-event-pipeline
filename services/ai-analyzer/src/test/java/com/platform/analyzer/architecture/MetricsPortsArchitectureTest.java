@@ -33,7 +33,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.1: contracts of the five metrics ports and their placement. The rule that forbids
+ * Contracts of the five metrics ports and their placement. The rule that forbids
  * Micrometer in the whole {@code domain..} is the existing one of {@code AnalysisOriginArchitectureTest}
  * (reused, not duplicated); this class proves it is not vacuous for the new types.
  */
@@ -99,7 +99,7 @@ class MetricsPortsArchitectureTest {
         PORTS.forEach(port -> classes()
                 .that().implement(port)
                 .should().resideInAPackage(METRICS_PACKAGE)
-                .because("metrics adapters live in infrastructure/adapter/outbound/metrics (20.2.1, D3)")
+                .because("metrics adapters live in infrastructure/adapter/outbound/metrics")
                 .check(production));
     }
 

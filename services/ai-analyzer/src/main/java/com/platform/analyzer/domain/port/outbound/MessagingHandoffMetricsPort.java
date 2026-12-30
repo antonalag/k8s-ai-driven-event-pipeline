@@ -3,8 +3,8 @@ package com.platform.analyzer.domain.port.outbound;
 import com.platform.analyzer.domain.model.enums.HandoffEventKind;
 
 /**
- * Counts synchronous failures of messaging-port calls ({@code pipeline.messaging.handoff.failures}). It does not
- * detect asynchronous broker failures (TD-1). Implementations never throw and never alter the caller's flow.
+ * Counts synchronous failures of messaging-port calls ({@code pipeline.messaging.handoff.failures}) only:
+ * an asynchronous Kafka send failure is only logged by the producer callback and is neither propagated nor counted. Implementations never throw and never alter the caller's flow.
  */
 public interface MessagingHandoffMetricsPort {
 

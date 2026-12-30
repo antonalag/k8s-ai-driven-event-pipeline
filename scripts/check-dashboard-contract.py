@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Static checker: Grafana dashboard versus the metrics contract (pipeline-observability 20.3.2).
+"""Static checker: Grafana dashboard versus the metrics contract.
 
-Reads docs/contracts/pipeline-metrics.v1.yaml (normative, 1.1.0) and the provisioned
+Reads docs/contracts/pipeline-metrics.v1.yaml (normative, approved 1.x) and the provisioned
 dashboard JSON. It tokenizes and parses every PromQL expression (selectors, matchers,
 aggregation grouping, functions, ranges) and rejects:
   * metrics that are not in the contract, deferred metrics, and kafka_* names outside
@@ -9,17 +9,21 @@ aggregation grouping, functions, ranges) and rejects:
   * label names (matchers, grouping, legend placeholders) not declared for the metric;
   * label values outside the closed sets of the contract;
   * unknown functions, unbalanced syntax, invalid durations;
-  * missing design.md section 7 panels, missing explanatory notes, wrong datasource uid.
+  * missing required panels, panels that do not disclose a documented limitation, wrong
+    datasource uid;
+  * a contract that is not an approved, well-formed 1.x release (see validate_contract).
 
 Usage:
   scripts/check-dashboard-contract.py                 # check the repository dashboard
   scripts/check-dashboard-contract.py --self-test     # check, then run controlled mutations
+                                                      # (each must be rejected for its expected reason)
 Exit codes: 0 ok, 1 violations, 2 usage or environment error.
 
 Requires Python 3 and PyYAML (python3-yaml). No other dependency.
 """
 import argparse
 import copy
+import datetime
 import json
 import re
 import sys
@@ -50,17 +54,156 @@ FUNCTIONS = {"rate", "irate", "increase", "delta", "idelta", "histogram_quantile
              "scalar", "vector", "time", "absent", "changes", "resets", "deriv"}
 DURATION = re.compile(r"^(\d+(ms|s|m|h|d|w|y))+$")
 
-# design.md section 7: required panels, identified by the metrics they must query.
+# Documented limitations are validated as concepts, not as fixed phrases: a description discloses a
+# limitation when one of its sentences expresses it. Shared with check-alert-rules-contract.py.
+LIMITATIONS = {
+    # a send failure reported after the call returned is neither propagated nor counted
+    "async-send-failures-unobserved": re.compile(
+        r"\basynchronous(?:ly)?\b[^.]*\b(?:not|never|neither|nor)\b[^.]*\b(?:propagated|counted|detected|observed|reflected|included)\b", re.I),
+    # nothing recreates a missing document, neither automatically nor through a manual procedure
+    "no-recovery-of-missing-document": re.compile(
+        r"\b(?:nothing|no|neither)\b[^.]*\bautomatic(?:ally)?\b[^.]*\bmanual", re.I),
+    # an alert built on increase() resolves when the window passes, which proves no recovery
+    "resolution-is-not-recovery": re.compile(r"does not (?:imply|guarantee)|not a recovery signal", re.I),
+    # no alert is raised while the series are absent
+    "absent-series-silent": re.compile(r"\babsent\b", re.I),
+}
+def split_sentences(text):
+    return [x for x in re.split(r"(?<=[.!?])\s+", str(text).strip()) if x]
+def discloses(key, text):
+    """True when at least one sentence of `text` expresses the limitation `key`."""
+    return any(LIMITATIONS[key].search(x) for x in split_sentences(text))
+def strip_limitation(key, text):
+    """`text` without the sentences that express the limitation `key` (used by the self-test)."""
+    return " ".join(x for x in split_sentences(text) if not LIMITATIONS[key].search(x))
+def check_notes(where, notes, description):
+    """Each note is a literal fragment, or `@key` for a limitation concept."""
+    errors = []
+    for note in notes:
+        if note.startswith("@"):
+            if not discloses(note[1:], description):
+                errors.append(f"{where}: description does not disclose the limitation {note[1:]!r}")
+        elif note not in str(description):
+            errors.append(f"{where}: description lacks the note {note!r}")
+    return errors
+SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+def validate_contract(c):
+    """Required fields and semantic properties of the metrics contract. Returns a list of problems.
+
+    maxLabelCombinations (m) counts label-value combinations (one meter each), not exported samples. With P the
+    product of the numbers of allowed values of the labels of the metric:
+      R1  1 <= m <= labelPolicy.ownMetrics.maxPerMetric   (global ceiling per own metric)
+      R2  m <= P                                         (a maximum above the cross product can never be reached)
+      R3  P <= m                                         (registration.preRegistration registers every combination)
+    expectedSeries counts exported samples (a Timer exports several per combination); it is informative and is
+    not compared with m here: the series-budget scrape tests check it against a real exposition.
+    """
+    p = []
+    if c.get("contract") != "pipeline-metrics":
+        p.append("contract name is not 'pipeline-metrics'")
+    if c.get("service") != "ai-analyzer":
+        p.append("service is not 'ai-analyzer'")
+    m = SEMVER.match(str(c.get("version", "")))
+    if not m or int(m.group(1)) != 1 or int(m.group(2)) < 1:
+        p.append(f"version {c.get('version')!r} is not a compatible 1.x release (1.1 or later)")
+    if c.get("status") != "approved":
+        p.append(f"status is {c.get('status')!r}, expected 'approved'")
+    approved, normative = c.get("approvedOn"), c.get("normativeFrom")
+    for key, val in (("approvedOn", approved), ("normativeFrom", normative)):
+        if not isinstance(val, datetime.date):
+            p.append(f"{key} is missing or is not an ISO date")
+    if isinstance(approved, datetime.date) and isinstance(normative, datetime.date) and normative < approved:
+        p.append("normativeFrom precedes approvedOn")
+    if not str(c.get("approvedBy", "")).strip():
+        p.append("approvedBy is missing")
+    history = c.get("history")
+    if not isinstance(history, list) or not history:
+        p.append("history is missing or empty")
+    else:
+        parsed = []
+        for entry in history:
+            hm = SEMVER.match(str((entry or {}).get("version", "")))
+            if not hm or not isinstance((entry or {}).get("date"), datetime.date) or not str(entry.get("summary", "")).strip():
+                p.append(f"history entry is malformed: {entry!r}")
+            else:
+                parsed.append(tuple(int(g) for g in hm.groups()))
+        if parsed != sorted(set(parsed)):
+            p.append("history versions are not strictly increasing")
+        if str(history[-1].get("version")) != str(c.get("version")):
+            p.append("the last history entry does not match the contract version")
+    versioning = c.get("versioning") or {}
+    for key in ("patch", "minor", "major"):
+        if not versioning.get(key):
+            p.append(f"versioning.{key} is missing or empty")
+    if (c.get("commonTags") or {}).get("application") != "ai-analyzer":
+        p.append("commonTags.application is not 'ai-analyzer'")
+    policy = c.get("labelPolicy") or {}
+    if not policy.get("forbiddenLabels"):
+        p.append("labelPolicy.forbiddenLabels is missing or empty")
+    ceiling = (policy.get("ownMetrics") or {}).get("maxPerMetric")
+    if not isinstance(ceiling, int):
+        p.append("labelPolicy.ownMetrics.maxPerMetric is missing")
+    metrics = c.get("metrics")
+    if not isinstance(metrics, list) or not metrics:
+        p.append("metrics is missing or empty")
+        metrics = []
+    names = set()
+    for met in metrics:
+        name = str(met.get("name", ""))
+        where = f"metric {name or '?'}"
+        names.add(name)
+        for key in ("name", "prometheusName", "type", "unit", "description", "maxLabelCombinations"):
+            if met.get(key) in (None, ""):
+                p.append(f"{where}: {key} is missing")
+        if met.get("type") not in ("Counter", "Timer"):
+            p.append(f"{where}: type {met.get('type')!r} is not Counter or Timer")
+        if name and not str(met.get("prometheusName", "")).startswith(name.replace(".", "_")):
+            p.append(f"{where}: prometheusName is not derived from the name")
+        sizes = []
+        for lname, spec in (met.get("labels") or {}).items():
+            allowed = (spec or {}).get("allowed")
+            if not allowed:
+                p.append(f"{where}: label {lname!r} has no closed set of allowed values")
+            else:
+                sizes.append(len(allowed))
+        product = 1
+        for size in sizes:
+            product *= size
+        m = met.get("maxLabelCombinations")
+        if m not in (None, "") and (not isinstance(m, int) or isinstance(m, bool)):
+            p.append(f"{where}: maxLabelCombinations {m!r} is not an integer")
+        elif isinstance(m, int):
+            # R1: global ceiling per own metric
+            if m < 1 or (isinstance(ceiling, int) and m > ceiling):
+                p.append(f"{where}: maxLabelCombinations {m} is outside 1..labelPolicy.ownMetrics.maxPerMetric ({ceiling})")
+            # R2: the maximum cannot exceed the cross product of the closed sets
+            if m > product:
+                p.append(f"{where}: maxLabelCombinations {m} exceeds the cross product of the allowed values ({product}); it can never be reached")
+            # R3: preRegistration registers every combination of the closed sets
+            if m < product:
+                p.append(f"{where}: maxLabelCombinations {m} is below the {product} combinations registered by registration.preRegistration")
+    for entry in c.get("deferred") or []:
+        if str(entry.get("name", "")) in names:
+            p.append(f"deferred metric {entry.get('name')!r} is also declared in metrics")
+    framework = c.get("frameworkMetrics")
+    if not isinstance(framework, list) or not framework:
+        p.append("frameworkMetrics is missing or empty")
+        framework = []
+    for fam in framework:
+        if not fam.get("family") or fam.get("availability") not in ("VERIFIED", "UNVERIFIED"):
+            p.append(f"frameworkMetrics entry {fam.get('family')!r}: family or availability (VERIFIED/UNVERIFIED) is missing or invalid")
+    return p
+# Required panels, identified by the metrics they must query. Notes: literal fragment or `@limitation`.
 REQUIRED_PANELS = [
     ("event throughput", {"pipeline_events_received_total", "pipeline_events_processed_total",
-                          "pipeline_events_discarded_total"}, ["TD-1"]),
+                          "pipeline_events_discarded_total"}, ["@async-send-failures-unobserved"]),
     ("AI latency p50/p95", {"pipeline_ai_analysis_duration_seconds_bucket"}, ["NaN", "60 s"]),
     ("circuit-breaker state", {"resilience4j_circuitbreaker_state"}, []),
     ("remediation outcomes", {"pipeline_remediations_total"}, []),
     ("dismissal outcomes", {"pipeline_dismissals_total"}, []),
-    ("hand-off failures", {"pipeline_messaging_handoff_failures_total"}, ["TD-1"]),
-    ("Route L persistence failures",
-     {"pipeline_remediation_verdict_persistence_failures_total"}, []),
+    ("hand-off failures", {"pipeline_messaging_handoff_failures_total"}, ["@async-send-failures-unobserved"]),
+    ("HEALTHY verdict persistence failures",
+     {"pipeline_remediation_verdict_persistence_failures_total"}, ["@no-recovery-of-missing-document"]),
     ("client-observed lag", {"kafka_consumer_fetch_manager_records_lag"},
      ["not zero lag", "NOT broker-side", "60 s"]),
 ]
@@ -329,9 +472,7 @@ def check(dashboard, catalog, datasource_uid):
             errors.append(f"required panel missing: {name} (metrics {sorted(needed)})")
             continue
         p = hit[0][0]
-        for note in notes:
-            if note not in str(p.get("description", "")):
-                errors.append(f"panel {p.get('title')!r}: description lacks the note {note!r}")
+        errors += check_notes(f"panel {p.get('title')!r}", notes, p.get("description", ""))
         if name == "AI latency p50/p95":
             qs = set()
             for expr, _ in hit[0][2]:
@@ -341,6 +482,12 @@ def check(dashboard, catalog, datasource_uid):
     return errors
 
 
+EXPECTED_REASON = {
+    "throughput panel without the asynchronous-failure limitation": "async-send-failures-unobserved",
+    "hand-off panel without the asynchronous-failure limitation": "async-send-failures-unobserved",
+    "persistence panel without the no-recovery limitation": "no-recovery-of-missing-document",
+    "missing HEALTHY verdict persistence panel": "required panel missing: HEALTHY verdict persistence failures",
+}
 def mutations(base):
     def with_expr(old, new):
         def f(d):
@@ -402,15 +549,102 @@ def mutations(base):
         "legend placeholder dropped by aggregation": legend("{{event_kind}}", "{{application}}"),
         "wrong datasource uid": ds,
         "missing lag panel": drop_panel("records_lag"),
-        "missing Route L panel": drop_panel("persistence_failures"),
+        "missing HEALTHY verdict persistence panel": drop_panel("persistence_failures"),
         "missing circuit breaker panel": drop_panel("circuitbreaker_state"),
-        "missing throughput note TD-1": edit_panel("pipeline_events_received_total", "description", lambda s: s.replace("TD-1", "")),
+        "throughput panel without the asynchronous-failure limitation": edit_panel("pipeline_events_received_total", "description", lambda s: strip_limitation("async-send-failures-unobserved", s)),
+        "hand-off panel without the asynchronous-failure limitation": edit_panel("pipeline_messaging_handoff_failures_total", "description", lambda s: strip_limitation("async-send-failures-unobserved", s)),
+        "persistence panel without the no-recovery limitation": edit_panel("persistence_failures", "description", lambda s: strip_limitation("no-recovery-of-missing-document", s)),
         "missing lag note about zero lag": edit_panel("records_lag", "description", lambda s: s.replace("not zero lag", "")),
         "missing NaN note": edit_panel("histogram_quantile", "description", lambda s: s.replace("NaN", "")),
         "empty description": edit_panel("pipeline_dismissals_total", "description", lambda s: ""),
     }
 
 
+def accepted_variants():
+    """Rewordings that keep the meaning must be accepted: validation is semantic, not phrase-based."""
+    def reword(fragment, field, text):
+        def f(d):
+            for p in d["panels"]:
+                if fragment in p["targets"][0]["expr"]:
+                    p[field] = text
+                    return d
+            raise AssertionError(fragment)
+        return f
+    return {
+        "hand-off panel reworded": reword("pipeline_messaging_handoff_failures_total", "description",
+            "Synchronous hand-off failures during the last hour. Failures of Kafka sends that are reported asynchronously after the call returned never reach the caller and are not counted."),
+        "persistence panel reworded": reword("persistence_failures", "description",
+            "Failures to persist the HEALTHY verdict, by failure class. Neither automatic nor manual recovery exists for a missing document; the panel only makes the failure visible."),
+    }
+def _product(metric):
+    product = 1
+    for spec in (metric.get("labels") or {}).values():
+        product *= len(spec["allowed"])
+    return product
+def _add_label_value(c):
+    """A compatible release that adds one value to a closed label set and raises the maximum to the new product."""
+    met = c["metrics"][0]
+    label = next(iter(met["labels"]))
+    met["labels"][label]["allowed"].append("AddedValue")
+    met["maxLabelCombinations"] = _product(met)
+    c.update(version="1.2.0")
+    c["history"].append({"version": "1.2.0", "date": datetime.date(2099, 1, 2), "summary": "x"})
+def contract_mutations(base):
+    """(mutation, expected problem fragment) pairs; every one must make validate_contract report it."""
+    def on(fn):
+        def f(c):
+            fn(c)
+            return c
+        return f
+    def metric(i, key, value):
+        def f(c):
+            c["metrics"][i][key] = value
+            return c
+        return f
+    return {
+        "status is draft": (on(lambda c: c.update(status="draft")), "status is"),
+        "major version 2": (on(lambda c: c.update(version="2.0.0")), "not a compatible 1.x"),
+        "version 1.0.5 (before framework metrics)": (on(lambda c: c.update(version="1.0.5")), "not a compatible 1.x"),
+        "approvedOn missing": (on(lambda c: c.pop("approvedOn")), "approvedOn is missing"),
+        "approvedBy missing": (on(lambda c: c.pop("approvedBy")), "approvedBy is missing"),
+        "normativeFrom before approvedOn": (on(lambda c: c.update(normativeFrom=datetime.date(2026, 1, 1))), "normativeFrom precedes"),
+        "history empty": (on(lambda c: c.update(history=[])), "history is missing"),
+        "history last entry differs from version": (on(lambda c: c["history"].append({"version": "1.1.9", "date": datetime.date(2099, 1, 2), "summary": "x"})), "does not match the contract version"),
+        "history not increasing": (on(lambda c: c["history"].reverse()), "strictly increasing"),
+        "versioning without patch": (on(lambda c: c["versioning"].pop("patch")), "versioning.patch"),
+        "metric without prometheusName": (metric(0, "prometheusName", ""), "prometheusName is missing"),
+        "metric with a label without closed values": (on(lambda c: c["metrics"][0]["labels"][next(iter(c["metrics"][0]["labels"]))].pop("allowed")), "no closed set"),
+        "R1: maxLabelCombinations zero": (metric(0, "maxLabelCombinations", 0), "is outside 1..labelPolicy.ownMetrics.maxPerMetric"),
+        "R1: maxLabelCombinations above maxPerMetric": (metric(0, "maxLabelCombinations", 51), "is outside 1..labelPolicy.ownMetrics.maxPerMetric"),
+        "R2: maxLabelCombinations above the cross product": (on(lambda c: c["metrics"][0].update(maxLabelCombinations=_product(c["metrics"][0]) + 1)), "exceeds the cross product"),
+        "R3: maxLabelCombinations below the pre-registered combinations": (on(lambda c: c["metrics"][0].update(maxLabelCombinations=_product(c["metrics"][0]) - 1)), "registered by registration.preRegistration"),
+        "deferred metric also declared": (on(lambda c: c["deferred"].append({"name": c["metrics"][0]["name"], "reason": "x"})), "also declared in metrics"),
+        "frameworkMetrics availability invalid": (on(lambda c: c["frameworkMetrics"][0].update(availability="MAYBE")), "availability"),
+        "commonTags application changed": (on(lambda c: c["commonTags"].update(application="other")), "commonTags.application"),
+    }
+def contract_variants():
+    """Compatible releases must be accepted."""
+    return {
+        "patch release 1.1.3": lambda c: (c.update(version="1.1.3"), c["history"].append({"version": "1.1.3", "date": datetime.date(2099, 1, 2), "summary": "x"})),
+        "minor release 1.2.0": lambda c: (c.update(version="1.2.0"), c["history"].append({"version": "1.2.0", "date": datetime.date(2099, 1, 2), "summary": "x"})),
+        "minor release adding a label value, maxLabelCombinations raised to the new product": _add_label_value,
+    }
+def self_test_contract(contract):
+    """Returns the number of failed expectations."""
+    failed = 0
+    for name, (mutate, expected) in contract_mutations(contract).items():
+        problems = validate_contract(mutate(copy.deepcopy(contract)))
+        hit = [x for x in problems if expected in x]
+        ok = bool(hit)
+        failed += 0 if ok else 1
+        print(f"  contract mutation [{'rejected' if ok else 'NOT REJECTED FOR THE EXPECTED REASON'}] {name}" + (f" -> {hit[0][:100]}" if ok else f" (got: {problems[:1]})"))
+    for name, mutate in contract_variants().items():
+        variant = copy.deepcopy(contract)
+        mutate(variant)
+        problems = validate_contract(variant)
+        failed += 1 if problems else 0
+        print(f"  contract variant [{'accepted' if not problems else 'REJECTED'}] {name}" + (f" -> {problems[0][:100]}" if problems else ""))
+    return failed, len(contract_mutations(contract)) + len(contract_variants())
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dashboard", default=str(DASHBOARD))
@@ -425,8 +659,10 @@ def main():
     except (OSError, yaml.YAMLError) as exc:
         print(f"ERROR: cannot read inputs: {exc}", file=sys.stderr)
         return 2
-    if str(contract.get("version")) != "1.1.0" or contract.get("status") != "approved":
-        print(f"ERROR: contract is version={contract.get('version')} status={contract.get('status')}; expected 1.1.0 approved", file=sys.stderr)
+    problems = validate_contract(contract)
+    if problems:
+        for problem in problems:
+            print(f"ERROR: contract: {problem}", file=sys.stderr)
         return 2
     try:
         dashboard = json.loads(raw)
@@ -447,8 +683,10 @@ def main():
         for name, mutate in mutations(dashboard).items():
             mutated = mutate(copy.deepcopy(dashboard))
             found = check(mutated, catalog, uid)
-            status = "rejected" if found else "NOT REJECTED"
-            if not found:
+            expected = EXPECTED_REASON.get(name)
+            ok = bool(found) and (expected is None or any(expected in x for x in found))
+            status = "rejected" if ok else "NOT REJECTED FOR THE EXPECTED REASON"
+            if not ok:
                 failed += 1
             print(f"  mutation [{status}] {name}" + (f" -> {found[0][:110]}" if found else ""))
         # invalid JSON mutation
@@ -459,7 +697,15 @@ def main():
         except json.JSONDecodeError:
             print("  mutation [rejected] truncated JSON")
         total = len(mutations(dashboard)) + 1
-        print(f"self-test: {total - failed}/{total} mutations rejected")
+        for name, mutate in accepted_variants().items():
+            found = check(mutate(copy.deepcopy(dashboard)), catalog, uid)
+            print(f"  variant [{'accepted' if not found else 'REJECTED'}] {name}" + (f" -> {found[0][:110]}" if found else ""))
+            failed += 1 if found else 0
+            total += 1
+        contract_failed, contract_total = self_test_contract(contract)
+        failed += contract_failed
+        total += contract_total
+        print(f"self-test: {total - failed}/{total} expectations met")
         return 1 if failed else 0
     return 0
 

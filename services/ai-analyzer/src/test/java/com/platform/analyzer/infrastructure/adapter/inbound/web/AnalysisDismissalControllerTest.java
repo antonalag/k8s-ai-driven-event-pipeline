@@ -21,7 +21,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Unit tests for {@link AnalysisDismissalController}.
  * Uses @WebMvcTest to test the web layer in isolation with mocked use case.
- * Requirements: 5.1, 5.2, 5.3, 5.4, 5.5
  */
 @WebMvcTest(AnalysisDismissalController.class)
 class AnalysisDismissalControllerTest {

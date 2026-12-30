@@ -11,7 +11,6 @@ import com.platform.analyzer.domain.port.outbound.AiLanguageModelPort;
 import com.platform.analyzer.infrastructure.adapter.outbound.resilience.ResilientAiLanguageModelAdapter;
 import com.platform.analyzer.infrastructure.config.bean.ResilienceConfig;
 import com.platform.analyzer.infrastructure.config.properties.PlatformProperties;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -27,10 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Integration tests for the ResilienceConfig and decorator wiring.
- * Feature: pipeline-resilience
- * Validates: Requirements 6.4, 8.1, 8.2
  */
-@Tag("Feature: pipeline-resilience")
 class ResilienceIntegrationTest {
 
     private static final AiAnalysis DELEGATE_RESULT =

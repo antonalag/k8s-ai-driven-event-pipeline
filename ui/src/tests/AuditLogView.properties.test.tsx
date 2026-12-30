@@ -1,4 +1,4 @@
-// Feature: audit-log-history, Properties 8–11: Frontend property-based tests
+// Frontend property-based tests
 // @vitest-environment jsdom
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -36,15 +36,14 @@ const historyEntryArb: fc.Arbitrary<HistoryResponseDto> = fc.record({
   modelUsed: fc.string({ minLength: 1, maxLength: 50 }).filter(s => s.trim().length > 0),
 });
 
-// --- Property 8: Status-Driven Badge Color Mapping ---
+// --- Status-Driven Badge Color Mapping ---
 
 /**
- * **Validates: Requirements 3.3, 3.4**
  *
  * For any entry with status REMEDIATED, the rendered badge SHALL contain `kd-text-primary` (green).
  * For any entry with status DISMISSED, the rendered badge SHALL contain `kd-text-tertiary` (amber).
  */
-describe('Property 8: Status-Driven Badge Color Mapping', () => {
+describe('Status-Driven Badge Color Mapping', () => {
   it('for any entry, REMEDIATED renders green badge and DISMISSED renders amber badge', () => {
     fc.assert(
       fc.property(historyEntryArb, (entry: HistoryResponseDto) => {
@@ -86,15 +85,14 @@ describe('Property 8: Status-Driven Badge Color Mapping', () => {
   });
 });
 
-// --- Property 9: Pagination Control State Correctness ---
+// --- Pagination Control State Correctness ---
 
 /**
- * **Validates: Requirements 3.6, 3.11**
  *
  * When page is 0, "Previous" button SHALL be disabled.
  * When content.length < PAGE_SIZE (20), "Next" button SHALL be disabled.
  */
-describe('Property 9: Pagination Control State Correctness', () => {
+describe('Pagination Control State Correctness', () => {
   it('Previous is disabled at page 0; Next is disabled when content < PAGE_SIZE', () => {
     const PAGE_SIZE = 20;
 
@@ -165,15 +163,14 @@ describe('Property 9: Pagination Control State Correctness', () => {
   });
 });
 
-// --- Property 10: RFC 7807 Error Notification Rendering ---
+// --- RFC 7807 Error Notification Rendering ---
 
 /**
- * **Validates: Requirements 3.8**
  *
  * For any ProblemDetail error response containing title and detail fields,
  * the Audit Log View SHALL render a dismissible notification displaying both values.
  */
-describe('Property 10: RFC 7807 Error Notification Rendering', () => {
+describe('RFC 7807 Error Notification Rendering', () => {
   it('for any ApiError with title and detail, both are rendered in the notification', () => {
     const problemArb = fc.record({
       title: fc.string({ minLength: 1, maxLength: 100 }).filter(s => s.trim().length > 0),
@@ -216,15 +213,14 @@ describe('Property 10: RFC 7807 Error Notification Rendering', () => {
   });
 });
 
-// --- Property 11: Table Column Completeness ---
+// --- Table Column Completeness ---
 
 /**
- * **Validates: Requirements 3.2**
  *
  * For any non-empty result set rendered in the table, each row SHALL display all 5 columns:
  * resolvedAt, podName, verdict, status badge, and modelUsed.
  */
-describe('Property 11: Table Column Completeness', () => {
+describe('Table Column Completeness', () => {
   it('for any non-empty result, each row renders all 5 column values', () => {
     const nonEmptyContentArb = fc.array(historyEntryArb, { minLength: 1, maxLength: 5 });
 

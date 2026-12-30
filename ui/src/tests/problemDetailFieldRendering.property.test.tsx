@@ -1,7 +1,6 @@
-// Feature: ui-observability-dashboard, Property 4: ProblemDetail field rendering
+// ProblemDetail field rendering
 
 /**
- * **Validates: Requirements 6.3**
  *
  * For any valid ProblemDetailDisplay object (with non-empty type, issue, status,
  * and description strings), the rendered AI Diagnosis panel SHALL display all
@@ -22,7 +21,7 @@ const problemDetailArb = fc.record({
   description: fc.string({ minLength: 1, maxLength: 500 }),
 });
 
-describe('Property 4: ProblemDetail field rendering', () => {
+describe('ProblemDetail field rendering', () => {
   it('for any valid ProblemDetailDisplay, all four field values appear in rendered output', () => {
     fc.assert(
       fc.property(problemDetailArb, (problemDetail: ProblemDetailDisplay) => {

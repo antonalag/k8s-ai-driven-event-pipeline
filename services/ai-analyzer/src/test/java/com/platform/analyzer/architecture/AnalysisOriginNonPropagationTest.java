@@ -9,7 +9,6 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -20,10 +19,9 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * T6 (pipeline-observability 20.2.0): the structural origin does not propagate to the Kafka event, REST DTOs,
+ * The structural origin does not propagate to the Kafka event, REST DTOs,
  * OpenSearch documents or the messaging adapters.
  */
-@Tag("Feature: pipeline-observability")
 class AnalysisOriginNonPropagationTest {
 
     private static final KubernetesEvent SOURCE =
@@ -66,7 +64,7 @@ class AnalysisOriginNonPropagationTest {
                         "com.platform.analyzer.infrastructure.adapter.outbound.persistence..",
                         "com.platform.analyzer.infrastructure.adapter.outbound.messaging..")
                 .should().dependOnClassesThat().areAssignableTo(AnalysisOrigin.class)
-                .because("the origin is an in-process signal only (requirements.md 16.5)")
+                .because("the origin is an in-process signal only")
                 .check(production);
     }
 }

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
-/** pipeline-observability 20.2.1: {@link MicrometerMessagingHandoffMetrics} on a {@code SimpleMeterRegistry}. */
+/** {@link MicrometerMessagingHandoffMetrics} on a {@code SimpleMeterRegistry}. */
 class MicrometerMessagingHandoffMetricsTest {
 
     private SimpleMeterRegistry registry;

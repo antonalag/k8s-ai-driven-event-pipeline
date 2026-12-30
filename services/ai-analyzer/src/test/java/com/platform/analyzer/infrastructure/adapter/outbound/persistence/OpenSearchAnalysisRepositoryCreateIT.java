@@ -37,8 +37,8 @@ import static org.mockito.Mockito.mock;
 
 /**
  * Create-path verification of the persistence unit against a REAL OpenSearch (the minimal container-backed subset
- * needed to demonstrate idempotence, collision, terminal-state preservation and failure classification; the full
- * integration suite of task 5 is not part of this class). The production {@link OpenSearchAnalysisRepository} runs on the
+ * needed to demonstrate idempotence, collision, terminal-state preservation and failure classification; the other
+ * failure families and the lifecycle path are covered by their own integration tests). The production {@link OpenSearchAnalysisRepository} runs on the
  * service's real client stack.
  */
 @Tag("integration")
@@ -99,7 +99,7 @@ class OpenSearchAnalysisRepositoryCreateIT {
     }
 
     @Test
-    @DisplayName("S1: the same event delivered twice creates one document; the second delivery is a duplicate")
+    @DisplayName("the same event delivered twice creates one document; the second delivery is a duplicate")
     void redeliveryDoesNotDuplicate() {
         withRepository(f -> {
             assertThat(f.repository().saveIfAbsent(analysis("CRITICAL_FAILURE"))).isEqualTo(PersistenceOutcome.CREATED);
@@ -116,7 +116,7 @@ class OpenSearchAnalysisRepositoryCreateIT {
     }
 
     @Test
-    @DisplayName("S3: two concurrent deliveries of the same event: exactly one CREATED, one DUPLICATE_IGNORED, one document")
+    @DisplayName("two concurrent deliveries of the same event: exactly one CREATED, one DUPLICATE_IGNORED, one document")
     void concurrentDeliveriesCreateOneDocument() {
         withRepository(f -> {
             ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -138,7 +138,7 @@ class OpenSearchAnalysisRepositoryCreateIT {
     }
 
     @Test
-    @DisplayName("S4: same id, different content: collision naming the field; the stored document is unchanged")
+    @DisplayName("same id, different content: collision naming the field; the stored document is unchanged")
     void collisionIsDetectedAndNothingIsOverwritten() {
         withRepository(f -> {
             f.repository().saveIfAbsent(analysis("CRITICAL_FAILURE"));
@@ -155,7 +155,7 @@ class OpenSearchAnalysisRepositoryCreateIT {
     }
 
     @Test
-    @DisplayName("S2/S11: a DISMISSED document never goes back to PENDING when its event is redelivered; its lifecycle fields are untouched")
+    @DisplayName("a DISMISSED document never goes back to PENDING when its event is redelivered; its lifecycle fields are untouched")
     void dismissedDocumentIsNeverReverted() {
         withRepository(f -> {
             f.repository().saveIfAbsent(analysis("CRITICAL_FAILURE"));

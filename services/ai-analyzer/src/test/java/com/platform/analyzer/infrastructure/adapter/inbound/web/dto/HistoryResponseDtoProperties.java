@@ -11,15 +11,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Property-based tests for HistoryResponseDto structural completeness.
- *
- * Validates: Requirements 2.3
  */
 class HistoryResponseDtoProperties {
 
-    // ─── Property 7: DTO Structural Completeness ─────────────────────────────────
+    // ─── DTO Structural Completeness ─────────────────────────────────
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 7: DTO structural completeness — all 8 fields non-null")
+    @Label("DTO structural completeness — all 8 fields non-null")
     void mappingFromEntryProducesAllNonNullFields(@ForAll("validAuditLogEntry") AuditLogEntry entry) {
         HistoryResponseDto dto = HistoryResponseDto.from(entry);
 

@@ -1,4 +1,4 @@
-# promtool test rules — pipeline-observability 20.4.2
+# promtool test rules for deployments/prometheus/rules/pipeline-alerts.yml
 # Run: promtool test rules deployments/prometheus/tests/pipeline-alerts.test.yml (no Alertmanager needed)
 rule_files:
   - ../rules/pipeline-alerts.yml
@@ -260,7 +260,7 @@ tests:
               event_kind: "analysis_verdict"
             exp_annotations:
               summary: "Synchronous messaging hand-off failures (analysis_verdict) in the last 15 minutes"
-              description: "The counter of synchronous hand-off failures for event_kind=analysis_verdict increased during the last 15 minutes. It counts attempts: each redelivery of a record is counted again. Only synchronous failures of the messaging port call are covered; asynchronous failures of the Kafka producer are not detected (TD-1). The alert resolves when the 15 minute window no longer contains an increase, which does not imply recovery. No alert is raised while the series are absent."
+              description: "The counter of synchronous hand-off failures for event_kind=analysis_verdict increased during the last 15 minutes. It counts attempts: each redelivery of a record is counted again. Only exceptions thrown synchronously by the messaging port call are covered. An asynchronous Kafka send failure, reported after the call has returned, is neither propagated to the caller nor counted here; the producer callback only writes an ERROR log line. The alert resolves when the 15 minute window no longer contains an increase, which does not imply recovery. No alert is raised while the series are absent."
       - eval_time: 40m
         alertname: MessagingHandoffFailures
         exp_alerts: []
@@ -292,7 +292,7 @@ tests:
               event_kind: "lifecycle_change"
             exp_annotations:
               summary: "Synchronous messaging hand-off failures (lifecycle_change) in the last 15 minutes"
-              description: "The counter of synchronous hand-off failures for event_kind=lifecycle_change increased during the last 15 minutes. It counts attempts: each redelivery of a record is counted again. Only synchronous failures of the messaging port call are covered; asynchronous failures of the Kafka producer are not detected (TD-1). The alert resolves when the 15 minute window no longer contains an increase, which does not imply recovery. No alert is raised while the series are absent."
+              description: "The counter of synchronous hand-off failures for event_kind=lifecycle_change increased during the last 15 minutes. It counts attempts: each redelivery of a record is counted again. Only exceptions thrown synchronously by the messaging port call are covered. An asynchronous Kafka send failure, reported after the call has returned, is neither propagated to the caller nor counted here; the producer callback only writes an ERROR log line. The alert resolves when the 15 minute window no longer contains an increase, which does not imply recovery. No alert is raised while the series are absent."
 
   - name: MessagingHandoffFailures absent series do not fire
     interval: 15s
@@ -336,7 +336,7 @@ tests:
               failure_class: "transient"
             exp_annotations:
               summary: "HEALTHY verdict persistence failed (transient) in the last 15 minutes"
-              description: "Persisting the HEALTHY verdict after a successful remediation (Route L) failed with failure_class=transient during the last 15 minutes. Other persistence paths, such as dismissals, are not covered. There is no automatic or manual recovery (KL-1): the alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
+              description: "Persisting the HEALTHY verdict after a successful remediation failed with failure_class=transient during the last 15 minutes. The remediation itself succeeded; the write is attempted once, without retry, and the HEALTHY document is not created when it fails. Nothing recreates it later, neither automatically nor through a defined manual procedure. Other persistence paths, such as dismissals, are not covered. The alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
       - eval_time: 40m
         alertname: HealthyVerdictPersistenceFailures
         exp_alerts: []
@@ -360,7 +360,7 @@ tests:
               failure_class: "permanent"
             exp_annotations:
               summary: "HEALTHY verdict persistence failed (permanent) in the last 15 minutes"
-              description: "Persisting the HEALTHY verdict after a successful remediation (Route L) failed with failure_class=permanent during the last 15 minutes. Other persistence paths, such as dismissals, are not covered. There is no automatic or manual recovery (KL-1): the alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
+              description: "Persisting the HEALTHY verdict after a successful remediation failed with failure_class=permanent during the last 15 minutes. The remediation itself succeeded; the write is attempted once, without retry, and the HEALTHY document is not created when it fails. Nothing recreates it later, neither automatically nor through a defined manual procedure. Other persistence paths, such as dismissals, are not covered. The alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
 
   - name: HealthyVerdictPersistenceFailures fires for collision only
     interval: 15s
@@ -381,7 +381,7 @@ tests:
               failure_class: "collision"
             exp_annotations:
               summary: "HEALTHY verdict persistence failed (collision) in the last 15 minutes"
-              description: "Persisting the HEALTHY verdict after a successful remediation (Route L) failed with failure_class=collision during the last 15 minutes. Other persistence paths, such as dismissals, are not covered. There is no automatic or manual recovery (KL-1): the alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
+              description: "Persisting the HEALTHY verdict after a successful remediation failed with failure_class=collision during the last 15 minutes. The remediation itself succeeded; the write is attempted once, without retry, and the HEALTHY document is not created when it fails. Nothing recreates it later, neither automatically nor through a defined manual procedure. Other persistence paths, such as dismissals, are not covered. The alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
 
   - name: HealthyVerdictPersistenceFailures does not fire on constant values
     interval: 15s

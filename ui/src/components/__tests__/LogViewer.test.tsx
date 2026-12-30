@@ -1,6 +1,5 @@
 /**
  * Unit tests for LogViewer component
- * Validates: Requirements 5.1, 5.3, 5.4, 5.6
  */
 import { describe, it, expect } from 'vitest';
 import { render, within } from '@testing-library/react';
@@ -15,7 +14,7 @@ const sampleEntries: LogEntry[] = [
 ];
 
 describe('LogViewer component', () => {
-  describe('Requirement 5.1 - renders entries with timestamp, severity, message', () => {
+  describe('renders entries with timestamp, severity, message', () => {
     it('renders each log entry with timestamp, severity tag, and message text', () => {
       const { container } = render(<LogViewer entries={sampleEntries} />);
 
@@ -31,7 +30,7 @@ describe('LogViewer component', () => {
     });
   });
 
-  describe('Requirement 5.4 - log content container styling', () => {
+  describe('log content container styling', () => {
     it('applies correct classes to the log content container', () => {
       const { container } = render(<LogViewer entries={sampleEntries} />);
 
@@ -44,7 +43,7 @@ describe('LogViewer component', () => {
     });
   });
 
-  describe('Requirement 5.3 - ERROR/CRIT lines have highlight border and tinted background', () => {
+  describe('ERROR/CRIT lines have highlight border and tinted background', () => {
     it('ERROR lines have border-l-2, border-secondary, and bg-secondary/5 classes', () => {
       const errorEntry: LogEntry[] = [
         { timestamp: '14:02:15.982', severity: 'ERROR', message: 'Connection error' },
@@ -88,7 +87,7 @@ describe('LogViewer component', () => {
     });
   });
 
-  describe('Requirement 5.6 - AUTOSCROLL and CLEAR buttons exist', () => {
+  describe('AUTOSCROLL and CLEAR buttons exist', () => {
     it('renders an AUTOSCROLL button', () => {
       const { container } = render(<LogViewer entries={sampleEntries} />);
       const panel = within(container.querySelector('[data-testid="log-viewer-panel"]')!);

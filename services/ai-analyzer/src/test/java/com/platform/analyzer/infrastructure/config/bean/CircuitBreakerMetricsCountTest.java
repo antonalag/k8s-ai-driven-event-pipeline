@@ -18,8 +18,8 @@ import java.util.stream.StreamSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.6: empirical count of the {@code resilience4j.circuitbreaker.*} meters and measurements
- * on a {@code SimpleMeterRegistry} (meters are not Prometheus samples; samples are verified in 20.2.8), plus labels
+ * Empirical count of the {@code resilience4j.circuitbreaker.*} meters and measurements
+ * on a {@code SimpleMeterRegistry} (meters are not Prometheus samples; samples are verified on a real scrape by ApprovedSeriesBudgetScrapeTest), plus labels
  * within the closed sets of the contract and no histogram or percentiles on library meters.
  */
 class CircuitBreakerMetricsCountTest {

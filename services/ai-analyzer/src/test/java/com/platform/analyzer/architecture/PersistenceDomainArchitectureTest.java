@@ -21,8 +21,8 @@ import java.time.LocalDateTime;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-/** Task 2.5: the identity classes read no clock and the new exceptions stay out of the HTTP handler hierarchy. */
-@DisplayName("Persistence domain classes (task 2.5)")
+/** The identity classes read no clock and the new exceptions stay out of the HTTP handler hierarchy. */
+@DisplayName("Persistence domain classes")
 class PersistenceDomainArchitectureTest {
 
     private static final JavaClasses IDENTITY = new ClassFileImporter()

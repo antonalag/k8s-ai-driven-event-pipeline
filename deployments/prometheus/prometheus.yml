@@ -1,7 +1,7 @@
-# Prometheus scrape configuration — pipeline-observability 20.3.2
-# Contract: docs/contracts/pipeline-metrics.v1.yaml (1.1.0).
-# Alert rules (20.4) are loaded from the mounted rules/ directory. There is deliberately no `alerting`
-# block: no Alertmanager and no notification delivery exist (Phase 21).
+# Prometheus scrape configuration for ai-analyzer.
+# Contract: docs/contracts/pipeline-metrics.v1.yaml.
+# Alert rules are loaded from the mounted rules/ directory. There is deliberately no `alerting`
+# block: no Alertmanager and no notification delivery exist.
 global:
   scrape_interval: 15s
   scrape_timeout: 10s

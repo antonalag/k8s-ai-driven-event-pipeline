@@ -16,19 +16,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Property-based tests for AuditLogPage domain value object.
  *
- * Property 3: Pagination Metadata Consistency
+ * Pagination Metadata Consistency
  * For any valid query with page p and size s against a dataset of N resolved documents,
  * the returned result SHALL satisfy: totalElements == N, totalPages == ceil(N / s),
  * page == p, and content.size() <= s.
- *
- * Validates: Requirements 1.7, 2.6, 4.1, 4.5, 4.6, 4.7
  */
 class AuditLogPageProperties {
 
-    // ─── Property 3: Pagination Metadata Consistency ─────────────────────────────
+    // ─── Pagination Metadata Consistency ─────────────────────────────
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 3: Pagination metadata consistency — totalElements matches dataset size")
+    @Label("Pagination metadata consistency — totalElements matches dataset size")
     void totalElementsMatchesDatasetSize(
             @ForAll @IntRange(min = 0, max = 50) int datasetSize,
             @ForAll @IntRange(min = 0, max = 10) int page,
@@ -44,7 +42,7 @@ class AuditLogPageProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 3: Pagination metadata consistency — totalPages equals ceil(N/s)")
+    @Label("Pagination metadata consistency — totalPages equals ceil(N/s)")
     void totalPagesEqualsCeilDivision(
             @ForAll @IntRange(min = 0, max = 50) int datasetSize,
             @ForAll @IntRange(min = 0, max = 10) int page,
@@ -60,7 +58,7 @@ class AuditLogPageProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 3: Pagination metadata consistency — page equals requested page")
+    @Label("Pagination metadata consistency — page equals requested page")
     void pageEqualsRequestedPage(
             @ForAll @IntRange(min = 0, max = 10) int page,
             @ForAll @IntRange(min = 1, max = 100) int size,
@@ -76,7 +74,7 @@ class AuditLogPageProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 3: Pagination metadata consistency — content size is at most page size")
+    @Label("Pagination metadata consistency — content size is at most page size")
     void contentSizeIsAtMostPageSize(
             @ForAll @IntRange(min = 0, max = 50) int datasetSize,
             @ForAll @IntRange(min = 0, max = 10) int page,
@@ -94,7 +92,7 @@ class AuditLogPageProperties {
     // ─── Construction Invariants ─────────────────────────────────────────────────
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 3: Construction invariant — null content defaults to empty list")
+    @Label("Construction invariant — null content defaults to empty list")
     void nullContentDefaultsToEmptyList(
             @ForAll @IntRange(min = 0, max = 100) int page,
             @ForAll @IntRange(min = 0, max = 50) int totalPages) {
@@ -106,7 +104,7 @@ class AuditLogPageProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 3: Construction invariant — negative totalElements throws IllegalArgumentException")
+    @Label("Construction invariant — negative totalElements throws IllegalArgumentException")
     void negativeTotalElementsThrows(
             @ForAll @IntRange(min = -100, max = -1) int negativeTotalElements,
             @ForAll @IntRange(min = 0, max = 10) int page,
@@ -118,7 +116,7 @@ class AuditLogPageProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 3: Construction invariant — negative page throws IllegalArgumentException")
+    @Label("Construction invariant — negative page throws IllegalArgumentException")
     void negativePageThrows(
             @ForAll @IntRange(min = -100, max = -1) int negativePage,
             @ForAll @IntRange(min = 0, max = 10) int totalPages) {
@@ -129,7 +127,7 @@ class AuditLogPageProperties {
     }
 
     @Property(tries = 100)
-    @Label("Feature: audit-log-history, Property 3: Construction invariant — negative totalPages throws IllegalArgumentException")
+    @Label("Construction invariant — negative totalPages throws IllegalArgumentException")
     void negativeTotalPagesThrows(
             @ForAll @IntRange(min = -100, max = -1) int negativeTotalPages,
             @ForAll @IntRange(min = 0, max = 10) int page) {

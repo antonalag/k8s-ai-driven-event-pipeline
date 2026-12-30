@@ -30,8 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * pipeline-observability 20.2.3: {@code pipeline.ai.analysis.duration} recorded by
- * {@link ResilientAiLanguageModelAdapter}, with the real 20.2.1 adapter on a {@code SimpleMeterRegistry}.
+ * {@code pipeline.ai.analysis.duration} recorded by
+ * {@link ResilientAiLanguageModelAdapter}, with the real Micrometer adapter on a {@code SimpleMeterRegistry}.
  */
 class ResilientAiLanguageModelAdapterMetricsTest {
 

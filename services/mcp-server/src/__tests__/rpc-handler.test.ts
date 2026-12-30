@@ -2,8 +2,6 @@
  * Jest tests for MCP Server JSON-RPC handler and tool implementations.
  * Tests run in mock mode (MCP_MODE=mock) to exercise handler logic
  * without a real Kubernetes cluster.
- *
- * Validates: Requirements 1.2, 1.3, 2.1, 2.2, 3.1, 3.3, 4.1, 4.4
  */
 
 import { handleJsonRpcRequest } from '../rpc-handler.js';
@@ -29,7 +27,7 @@ function buildRequest(toolName: string, args: Record<string, unknown> = {}, id: 
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// 1. Tool Whitelist Enforcement (Requirement 1.2, 1.3)
+// 1. Tool Whitelist Enforcement
 // ─────────────────────────────────────────────────────────────────────
 describe('Tool whitelist enforcement', () => {
   it('returns -32601 for a non-whitelisted tool name', async () => {
@@ -124,7 +122,7 @@ describe('Invalid JSON-RPC request handling', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────
-// 3. describe_pod Tool (Requirement 2.1, 2.2)
+// 3. describe_pod Tool
 // ─────────────────────────────────────────────────────────────────────
 describe('describe_pod tool', () => {
   it('returns -32602 when podName is empty', async () => {
@@ -215,7 +213,7 @@ describe('describe_pod tool', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────
-// 4. get_events Tool (Requirement 3.1, 3.3)
+// 4. get_events Tool
 // ─────────────────────────────────────────────────────────────────────
 describe('get_events tool', () => {
   it('returns -32602 when podName is empty', async () => {
@@ -310,7 +308,7 @@ describe('get_events tool', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────
-// 5. get_logs Tool (Requirement 4.1, 4.4)
+// 5. get_logs Tool
 // ─────────────────────────────────────────────────────────────────────
 describe('get_logs tool', () => {
   it('returns -32602 when tailLines is 0', async () => {

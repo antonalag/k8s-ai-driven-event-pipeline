@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Static checker: Prometheus alert rules versus the metrics contract (pipeline-observability 20.4).
+"""Static checker: Prometheus alert rules versus the metrics contract.
 
 Reuses the PromQL analysis of scripts/check-dashboard-contract.py and checks, for
-deployments/prometheus/rules/pipeline-alerts.yml against docs/contracts/pipeline-metrics.v1.yaml (1.1.0):
+deployments/prometheus/rules/pipeline-alerts.yml against docs/contracts/pipeline-metrics.v1.yaml (approved 1.x,
+validated by validate_contract of the dashboard checker):
   * every metric, label and closed label value used by an expression is in the contract; deferred
     and UNVERIFIED metrics (kafka_* outside verifiedNames, DLQ) are rejected;
-  * counters appear only inside increase()/rate() (Requirement 11.2);
+  * counters appear only inside increase()/rate(), never as absolute values;
   * the four approved alerts exist with the approved semantics (selector, threshold, window, `for`,
     severity) and no other alert exists;
   * summary and description exist, only reference labels the expression produces, and carry the
-    documented limitations;
+    documented limitations, validated by meaning (see LIMITATIONS in check-dashboard-contract.py);
   * prometheus.yml loads the rules directory, has no `alerting` block, and the overlay mounts it read-only.
 
 Usage:
   scripts/check-alert-rules-contract.py               # check
-  scripts/check-alert-rules-contract.py --self-test   # check, then controlled mutations (all must be rejected)
+  scripts/check-alert-rules-contract.py --self-test   # check, then controlled mutations (each must be rejected
+                                                      # for its expected reason) and accepted rewordings
 Exit codes: 0 ok, 1 violations, 2 usage or environment error. Requires Python 3 and PyYAML.
 """
 import argparse
@@ -44,17 +46,18 @@ OVERLAY = ROOT / "deployments/docker-compose.observability.yaml"
 APPROVED = {
     "CircuitBreakerOpen": (
         'max by (application, name) (resilience4j_circuitbreaker_state{state="open"}) == 1',
-        "5m", "critical", ["half_open", "absent"]),
+        "5m", "critical", ["half_open", "@absent-series-silent"]),
     "AiAnalysisSlowP95": (
         'histogram_quantile(0.95, sum by (application, le, provider) '
         '(rate(pipeline_ai_analysis_duration_seconds_bucket{outcome="success"}[5m]))) > 30',
         "10m", "warning", ["outcome=\"success\"", "no AI timeout", "without observations"]),
     "MessagingHandoffFailures": (
         "increase(pipeline_messaging_handoff_failures_total[15m]) > 0",
-        None, "warning", ["TD-1", "does not imply recovery", "absent"]),
+        None, "warning", ["@async-send-failures-unobserved", "@resolution-is-not-recovery", "@absent-series-silent"]),
     "HealthyVerdictPersistenceFailures": (
         "increase(pipeline_remediation_verdict_persistence_failures_total[15m]) > 0",
-        None, "critical", ["Route L", "KL-1", "does not guarantee", "absent"]),
+        None, "critical", ["HEALTHY verdict", "@no-recovery-of-missing-document", "@resolution-is-not-recovery",
+                           "@absent-series-silent"]),
 }
 CAUSAL = re.compile(r"\b(because|caused by|due to|root cause|provider is)\b", re.I)
 
@@ -119,9 +122,7 @@ def check_rules(rules_doc, prom_text, overlay_text, catalog):
                     errors.append(f"{name}: {key} references label {lab!r} that the expression does not produce")
             if CAUSAL.search(text):
                 errors.append(f"{name}: {key} attributes a cause the metric cannot prove")
-        for frag in fragments:
-            if frag not in str(ann.get("description", "")):
-                errors.append(f"{name}: description lacks the documented limitation {frag!r}")
+        errors += dash.check_notes(name, fragments, ann.get("description", ""))
     for name in APPROVED:
         if name not in seen:
             errors.append(f"{name}: approved alert is missing")
@@ -199,28 +200,33 @@ def mutations():
         "CB state half_open": m_expr("CircuitBreakerOpen", 'state="open"', 'state=~"open|half_open"'),
         "absolute counter (handoff)": m_expr("MessagingHandoffFailures", "increase(pipeline_messaging_handoff_failures_total[15m])", "pipeline_messaging_handoff_failures_total"),
         "handoff window changed": m_expr("MessagingHandoffFailures", "[15m]", "[5m]"),
-        "Route L widened to dismissals": m_expr("HealthyVerdictPersistenceFailures", "pipeline_remediation_verdict_persistence_failures_total[15m]", "pipeline_dismissals_total{outcome=\"error\"}[15m]"),
-        "Route L absolute counter": m_expr("HealthyVerdictPersistenceFailures", "increase(pipeline_remediation_verdict_persistence_failures_total[15m])", "pipeline_remediation_verdict_persistence_failures_total"),
+        "HEALTHY verdict alert widened to dismissals": m_expr("HealthyVerdictPersistenceFailures", "pipeline_remediation_verdict_persistence_failures_total[15m]", "pipeline_dismissals_total{outcome=\"error\"}[15m]"),
+        "HEALTHY verdict alert on the absolute counter": m_expr("HealthyVerdictPersistenceFailures", "increase(pipeline_remediation_verdict_persistence_failures_total[15m])", "pipeline_remediation_verdict_persistence_failures_total"),
         "DLQ metric": m_expr("HealthyVerdictPersistenceFailures", "pipeline_remediation_verdict_persistence_failures_total", "pipeline_dlq_published_total"),
         "unverified kafka metric": m_expr("MessagingHandoffFailures", "pipeline_messaging_handoff_failures_total[15m]", "kafka_consumer_fetch_manager_fetch_latency_avg[15m]"),
         "CB for changed": m_field("CircuitBreakerOpen", "for", "3m"),
         "AI for removed": m_field("AiAnalysisSlowP95", "for", None),
         "handoff gains a for": m_field("MessagingHandoffFailures", "for", "5m"),
-        "Route L gains a for": m_field("HealthyVerdictPersistenceFailures", "for", "5m"),
+        "HEALTHY verdict alert gains a for": m_field("HealthyVerdictPersistenceFailures", "for", "5m"),
         "severity CB": m_label("CircuitBreakerOpen", "warning"),
         "severity AI": m_label("AiAnalysisSlowP95", "critical"),
         "severity handoff": m_label("MessagingHandoffFailures", "critical"),
-        "severity Route L": m_label("HealthyVerdictPersistenceFailures", "warning"),
+        "severity HEALTHY verdict alert": m_label("HealthyVerdictPersistenceFailures", "warning"),
         "missing CB alert": drop("CircuitBreakerOpen"),
-        "missing Route L alert": drop("HealthyVerdictPersistenceFailures"),
+        "missing HEALTHY verdict alert": drop("HealthyVerdictPersistenceFailures"),
         "extra alert (target availability)": add('up{job="ai-analyzer"} == 0'),
         "empty summary": m_ann("AiAnalysisSlowP95", "summary", lambda s: ""),
         "unknown label in annotation": m_ann("MessagingHandoffFailures", "summary", lambda s: s.replace("event_kind", "kind")),
         "annotation uses label dropped by aggregation": m_ann("CircuitBreakerOpen", "summary", lambda s: s + " {{ $labels.state }}"),
         "causal wording": m_ann("MessagingHandoffFailures", "description", lambda s: s + " This is caused by the broker."),
-        "TD-1 limitation removed": m_ann("MessagingHandoffFailures", "description", lambda s: s.replace("TD-1", "")),
+        "hand-off alert without the asynchronous-failure limitation": m_ann("MessagingHandoffFailures", "description", lambda s: dash.strip_limitation("async-send-failures-unobserved", s)),
+        "hand-off alert without the resolution limitation": m_ann("MessagingHandoffFailures", "description", lambda s: dash.strip_limitation("resolution-is-not-recovery", s)),
+        "hand-off alert without the absent-series limitation": m_ann("MessagingHandoffFailures", "description", lambda s: dash.strip_limitation("absent-series-silent", s)),
+        "CB alert without the absent-series limitation": m_ann("CircuitBreakerOpen", "description", lambda s: dash.strip_limitation("absent-series-silent", s)),
         "half_open limitation removed": m_ann("CircuitBreakerOpen", "description", lambda s: s.replace("half_open", "other")),
-        "KL-1 limitation removed": m_ann("HealthyVerdictPersistenceFailures", "description", lambda s: s.replace("KL-1", "")),
+        "HEALTHY verdict alert without the no-recovery limitation": m_ann("HealthyVerdictPersistenceFailures", "description", lambda s: dash.strip_limitation("no-recovery-of-missing-document", s)),
+        "HEALTHY verdict alert without the resolution limitation": m_ann("HealthyVerdictPersistenceFailures", "description", lambda s: dash.strip_limitation("resolution-is-not-recovery", s)),
+        "HEALTHY verdict alert without the absent-series limitation": m_ann("HealthyVerdictPersistenceFailures", "description", lambda s: dash.strip_limitation("absent-series-silent", s)),
         "rule_files removed": lambda d, p, o: (d, p.replace("rule_files:", "rule_files_x:"), o),
         "alerting block added": lambda d, p, o: (d, p + "\nalerting:\n  alertmanagers:\n    - static_configs:\n        - targets: ['am:9093']\n", o),
         "rules mount writable": lambda d, p, o: (d, p, o.replace("/etc/prometheus/rules:ro", "/etc/prometheus/rules")),
@@ -228,6 +234,35 @@ def mutations():
     }
 
 
+EXPECTED_REASON = {
+    "hand-off alert without the asynchronous-failure limitation": "async-send-failures-unobserved",
+    "hand-off alert without the resolution limitation": "resolution-is-not-recovery",
+    "hand-off alert without the absent-series limitation": "absent-series-silent",
+    "CB alert without the absent-series limitation": "absent-series-silent",
+    "HEALTHY verdict alert without the no-recovery limitation": "no-recovery-of-missing-document",
+    "HEALTHY verdict alert without the resolution limitation": "resolution-is-not-recovery",
+    "HEALTHY verdict alert without the absent-series limitation": "absent-series-silent",
+    "missing HEALTHY verdict alert": "HealthyVerdictPersistenceFailures: approved alert is missing",
+}
+def accepted_variants():
+    """Rewordings that keep the meaning must be accepted: validation is semantic, not phrase-based."""
+    def reword(alert, text):
+        def f(d, p, o):
+            next(r for g in d["groups"] for r in g["rules"] if r["alert"] == alert)["annotations"]["description"] = text
+            return d, p, o
+        return f
+    return {
+        "hand-off alert reworded": reword("MessagingHandoffFailures",
+            "Synchronous hand-off failures for event_kind={{ $labels.event_kind }} increased in the last 15 minutes, per attempt. "
+            "Kafka send failures reported asynchronously after the call returned never reach the caller and are not counted. "
+            "When the window no longer shows an increase the alert resolves; that is not a recovery signal. "
+            "Nothing fires while the series are absent."),
+        "HEALTHY verdict alert reworded": reword("HealthyVerdictPersistenceFailures",
+            "The HEALTHY verdict written after a successful remediation could not be persisted (failure_class={{ $labels.failure_class }}) "
+            "in the last 15 minutes. Neither automatic nor manual recovery recreates the missing document. "
+            "Resolution only means the window passed and does not guarantee that the document exists. "
+            "Nothing fires while the series are absent."),
+    }
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rules", default=str(RULES))
@@ -242,8 +277,10 @@ def main():
     except (OSError, yaml.YAMLError) as exc:
         print(f"ERROR: cannot read inputs: {exc}", file=sys.stderr)
         return 2
-    if str(contract.get("version")) != "1.1.0" or contract.get("status") != "approved":
-        print("ERROR: contract is not 1.1.0 approved", file=sys.stderr)
+    problems = dash.validate_contract(contract)
+    if problems:
+        for problem in problems:
+            print(f"ERROR: contract: {problem}", file=sys.stderr)
         return 2
     catalog = dash.Catalog(contract)
     errors = check_rules(doc, prom, overlay, catalog)
@@ -259,10 +296,19 @@ def main():
         for name, fn in muts.items():
             d, p, o = fn(copy.deepcopy(doc), prom, overlay)
             found = check_rules(d, p, o, catalog)
-            if not found:
+            expected = EXPECTED_REASON.get(name)
+            ok = bool(found) and (expected is None or any(expected in x for x in found))
+            if not ok:
                 failed += 1
-            print(f"  mutation [{'rejected' if found else 'NOT REJECTED'}] {name}" + (f" -> {found[0][:100]}" if found else ""))
-        print(f"self-test: {len(muts) - failed}/{len(muts)} mutations rejected")
+            print(f"  mutation [{'rejected' if ok else 'NOT REJECTED FOR THE EXPECTED REASON'}] {name}" + (f" -> {found[0][:100]}" if found else ""))
+        total = len(muts)
+        for name, fn in accepted_variants().items():
+            d, p, o = fn(copy.deepcopy(doc), prom, overlay)
+            found = check_rules(d, p, o, catalog)
+            failed += 1 if found else 0
+            total += 1
+            print(f"  variant [{'accepted' if not found else 'REJECTED'}] {name}" + (f" -> {found[0][:100]}" if found else ""))
+        print(f"self-test: {total - failed}/{total} expectations met")
         return 1 if failed else 0
     return 0
 

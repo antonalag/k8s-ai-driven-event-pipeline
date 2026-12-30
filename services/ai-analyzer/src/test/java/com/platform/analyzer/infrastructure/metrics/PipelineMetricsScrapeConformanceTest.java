@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.7, layer 2 (exported names): a real HTTP scrape of {@code /actuator/prometheus} on the
+ * A real HTTP scrape of {@code /actuator/prometheus} on the
  * management port, in the text format 0.0.4 and in OpenMetrics 1.0.0 (explicit {@code Accept}), checked against the
  * approved contract read with SnakeYAML. Verifies the {@code prometheusName} derivation (dots to underscores, unit
  * suffix only on the Timer, {@code _total} on counters), Prometheus types per format, timer families
@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(classes = MetricsScrapeSlice.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureObservability(tracing = false)
-@DisplayName("Own metrics on a real /actuator/prometheus scrape conform to the contract (20.2.7)")
+@DisplayName("Own metrics on a real /actuator/prometheus scrape conform to the contract")
 class PipelineMetricsScrapeConformanceTest {
 
     static final String OWN_PREFIX = "pipeline_";

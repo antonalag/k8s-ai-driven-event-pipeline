@@ -50,11 +50,11 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * pipeline-observability 20.2.7/20.2.8: Spring slice that serves the real {@code /actuator/prometheus} on its own
+ * Spring slice that serves the real {@code /actuator/prometheus} on its own
  * management port (pattern of {@code ActuatorManagementExposureTest}), with {@code application.properties} loaded
  * (common tag {@code application}), the six own-metric adapters, the three resilience configurations,
  * {@link CircuitBreakerMetricsConfig} and {@link CircuitBreakerStateAdapter}. No Kafka, no OpenSearch, no component
- * scan. Besides the own and Resilience4j meters it exports the JVM, process and system binders (contract 1.1.0
+ * scan. Besides the own and Resilience4j meters it exports the JVM, process and system binders (contract
  * entries {@code jvm.*}, {@code process.*}, {@code system.*}); no Kafka, HTTP-observation or other binder.
  * Every Micrometer registration failure is recorded (Prometheus 1.x rejects, without throwing, a meter whose name is
  * already registered with other tag keys).

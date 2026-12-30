@@ -1,7 +1,6 @@
 package com.platform.analyzer.domain.model.valueobject;
 
 import com.platform.analyzer.domain.model.enums.AnalysisOrigin;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -9,10 +8,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * T1 (pipeline-observability 20.2.0): every existing constructor and a {@code null} origin yield
+ * Every existing constructor and a {@code null} origin yield
  * {@link AnalysisOrigin#REGULAR}; {@link AnalysisOrigin#FALLBACK} appears only when passed explicitly.
  */
-@Tag("Feature: pipeline-observability")
 class AiAnalysisOriginTest {
 
     @Test

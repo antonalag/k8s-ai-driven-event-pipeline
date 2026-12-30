@@ -2,7 +2,6 @@ package com.platform.analyzer.infrastructure.adapter.outbound.mcp;
 
 import com.platform.analyzer.domain.model.valueobject.EnrichedContext;
 import net.jqwik.api.*;
-import org.junit.jupiter.api.Tag;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -18,17 +17,15 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 
 /**
- * Property-based test: MCP Response Aggregation with Partial Failures (Property 8).
+ * Property-based test: MCP Response Aggregation with Partial Failures.
  *
  * For any combination of success/failure outcomes across the three MCP tool invocations
  * (describe_pod, get_events, get_logs), the resulting EnrichedContext SHALL contain non-null
  * values only for the tools that succeeded and null values for the tools that failed.
  * When all three fail, EnrichedContext.EMPTY SHALL be returned.
  * The toolsUsed list SHALL contain exactly the names of tools that returned successful responses.
- *
- * Validates: Requirements 5.4, 5.7, 5.8
  */
-@Tag("Feature: mcp-intelligence-layer, Property 8: MCP Response Aggregation")
+@Label("MCP response aggregation with partial failures")
 class McpAggregationPropertyTest {
 
     private static final String TOOL_DESCRIBE_POD = "describe_pod";
@@ -73,12 +70,10 @@ class McpAggregationPropertyTest {
         );
     }
 
-    // ─── Property 8: MCP Response Aggregation ────────────────────────────────────
+    // ─── MCP Response Aggregation ────────────────────────────────────
 
     /**
-     * Property 8: MCP Response Aggregation with Partial Failures
-     *
-     * Validates: Requirements 5.4, 5.7, 5.8
+     * MCP Response Aggregation with Partial Failures
      */
     @Property(tries = 100)
     void aggregationReflectsToolSuccessFailureCombinations(

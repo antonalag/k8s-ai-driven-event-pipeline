@@ -13,7 +13,6 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import net.jqwik.api.*;
-import org.junit.jupiter.api.Tag;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Duration;
@@ -24,9 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Property-based test for circuit breaker state transition behavior.
- * Feature: pipeline-resilience
  */
-@Tag("Feature: pipeline-resilience")
 class CircuitBreakerStatePropertyTest {
 
     private static final KubernetesEvent SAMPLE_EVENT =
@@ -35,11 +32,10 @@ class CircuitBreakerStatePropertyTest {
     private static final AiAnalysis SUCCESS_ANALYSIS =
             new AiAnalysis("test-pod", "default", "CRITICAL", "OOMKilled", List.of("Increase memory"));
 
-    // ─── Property 9: Failure rate threshold triggers OPEN transition ─────────────
+    // ─── Failure rate threshold triggers OPEN transition ─────────────
 
     /**
-     * Property 9: Failure rate threshold triggers OPEN transition
-     * Validates: Requirements 1.2
+     * Failure rate threshold triggers OPEN transition
      *
      * For any sliding window of size N where the number of failures exceeds the
      * failure rate threshold, the Circuit Breaker transitions from CLOSED to OPEN.

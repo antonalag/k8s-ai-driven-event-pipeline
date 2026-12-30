@@ -1,6 +1,6 @@
 /**
  * Tests for RemediationBanner component.
- * Validates: Requirement 11.4, 11.5 (success/error banner rendering)
+ * Covers success and error banner rendering.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';

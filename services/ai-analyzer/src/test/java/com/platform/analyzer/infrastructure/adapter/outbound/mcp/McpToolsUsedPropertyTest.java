@@ -2,7 +2,6 @@ package com.platform.analyzer.infrastructure.adapter.outbound.mcp;
 
 import com.platform.analyzer.domain.model.valueobject.EnrichedContext;
 import net.jqwik.api.*;
-import org.junit.jupiter.api.Tag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,17 +10,15 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Property-based test: mcpToolsUsed Reflects Actual Invocations (Property 13).
+ * Property-based test: mcpToolsUsed Reflects Actual Invocations.
  *
  * For any analysis where N MCP tools were successfully invoked (0 ≤ N ≤ 3):
  * - The mcpToolsUsed field SHALL contain exactly the N tool identifiers that were invoked
  * - Each identifier SHALL be ≤ 64 characters
  * - The list SHALL have at most 20 items (though max realistic is 3)
  * - When N = 0, the field SHALL be an empty list
- *
- * Validates: Requirements 8.2, 8.3
  */
-@Tag("Feature: mcp-intelligence-layer, Property 13: mcpToolsUsed Reflects Actual Invocations")
+@Label("mcpToolsUsed Reflects Actual Invocations")
 class McpToolsUsedPropertyTest {
 
     private static final String TOOL_DESCRIBE_POD = "describe_pod";
@@ -57,15 +54,13 @@ class McpToolsUsedPropertyTest {
                 .ofMinLength(1).ofMaxLength(200);
     }
 
-    // ─── Property 13: mcpToolsUsed Reflects Actual Invocations ───────────────────
+    // ─── mcpToolsUsed Reflects Actual Invocations ───────────────────
 
     /**
-     * Property 13: mcpToolsUsed Reflects Actual Invocations
+     * mcpToolsUsed Reflects Actual Invocations
      *
      * For any subset of tools successfully invoked, the EnrichedContext SHALL have
      * toolsUsed containing exactly those tool identifiers, each ≤ 64 chars, list ≤ 20 items.
-     *
-     * Validates: Requirements 8.2, 8.3
      */
     @Property(tries = 100)
     void mcpToolsUsedReflectsActualInvocations(
@@ -113,10 +108,8 @@ class McpToolsUsedPropertyTest {
     }
 
     /**
-     * Property 13 (supplemental): Verifies that all known MCP tool identifiers
+     * Supplemental: verifies that all known MCP tool identifiers
      * are within the 64-character constraint.
-     *
-     * Validates: Requirements 8.2, 8.3
      */
     @Property(tries = 100)
     void allKnownToolIdentifiersAreWithinSizeLimit(
@@ -132,10 +125,8 @@ class McpToolsUsedPropertyTest {
     }
 
     /**
-     * Property 13 (supplemental): Verifies end-to-end through the McpClientAdapter
+     * Supplemental: verifies end-to-end through the McpClientAdapter
      * that toolsUsed reflects actual successful invocations.
-     *
-     * Validates: Requirements 8.2, 8.3
      */
     @Property(tries = 100)
     void adapterProducesCorrectToolsUsedList(

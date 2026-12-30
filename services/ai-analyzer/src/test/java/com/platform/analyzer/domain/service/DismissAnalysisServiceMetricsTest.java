@@ -41,8 +41,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * pipeline-observability 20.2.5: {@code pipeline.dismissals} and {@code pipeline.messaging.handoff.failures}
- * recorded by {@link DismissAnalysisService}, with the real 20.2.1 adapters on one {@code SimpleMeterRegistry} and the
+ * {@code pipeline.dismissals} and {@code pipeline.messaging.handoff.failures}
+ * recorded by {@link DismissAnalysisService}, with the real Micrometer adapters on one {@code SimpleMeterRegistry} and the
  * repository and messaging ports mocked.
  */
 class DismissAnalysisServiceMetricsTest {

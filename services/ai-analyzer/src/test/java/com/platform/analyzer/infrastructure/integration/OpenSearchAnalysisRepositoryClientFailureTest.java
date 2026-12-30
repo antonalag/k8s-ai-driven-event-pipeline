@@ -24,10 +24,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * Tasks 3.3/3.4 against the REAL client stack: the production {@link OpenSearchAnalysisRepository} on
+ * Failure classification against the REAL client stack: the production {@link OpenSearchAnalysisRepository} on
  * {@code OpenSearchRestTemplate} (the service's auto-configuration), answered by a minimal HTTP server with canned
  * status/body pairs. Shows that failures are classified, propagated typed with the original failure as cause,
- * attempted exactly once, and that H-15 is limited to the translator failure. No Docker needed.
+ * attempted exactly once, and that the client translation failure is limited to the translator. No Docker needed.
  */
 @DisplayName("OpenSearchAnalysisRepository against the real client with canned failures")
 class OpenSearchAnalysisRepositoryClientFailureTest {
@@ -141,7 +141,7 @@ class OpenSearchAnalysisRepositoryClientFailureTest {
     }
 
     @Test
-    @DisplayName("H-15: JSON error body without status -> the translator's NullPointerException -> TransientPersistenceException with it as cause, one request, one WARN with the diagnostic fields and nothing else")
+    @DisplayName("JSON error body without status -> the translator's NullPointerException -> TransientPersistenceException with it as cause, one request, one WARN with the diagnostic fields and nothing else")
     void clientTranslationFailure() throws Exception {
         try (LogCapture logs = new LogCapture(TRANSLATOR)) {
             Outcome outcome = saveAgainst(new Answer(401, "application/json",

@@ -15,7 +15,7 @@ import java.util.Collection;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
-/** pipeline-observability 20.2.1: {@link MicrometerEventFlowMetrics} on a {@code SimpleMeterRegistry}. */
+/** {@link MicrometerEventFlowMetrics} on a {@code SimpleMeterRegistry}. */
 class MicrometerEventFlowMetricsTest {
 
     private SimpleMeterRegistry registry;

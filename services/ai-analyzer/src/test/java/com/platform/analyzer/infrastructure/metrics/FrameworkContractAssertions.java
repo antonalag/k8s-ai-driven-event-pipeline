@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * pipeline-observability 20.2.8/20.2.9 (contract 1.1.0): assertions of the {@code frameworkMetrics} section on one
+ * Assertions of the {@code frameworkMetrics} section on one
  * scrape in one exposition format. Every limit comes from the contract: a {@code seriesBudget} is the sum of the
  * samples of all the families of an entry (every sample line counts, {@code _created} included), checked per format;
  * a {@code null} budget is not approved and is never asserted (neither zero nor unlimited). Shared by
@@ -43,11 +43,11 @@ final class FrameworkContractAssertions {
             int samples = samplesOf(exposition, entry).size();
             counts.put(entry.family(), samples);
             if (!entry.hasApprovedBudget()) {
-                System.out.printf("[1.1.0] %s %s: %d samples, seriesBudget null (no approved budget, not asserted)%n",
-                        entry.family(), format, samples);
+                System.out.printf("[contract %s] %s %s: %d samples, seriesBudget null (no approved budget, not asserted)%n",
+                        contract.version(), entry.family(), format, samples);
                 continue;
             }
-            System.out.printf("[1.1.0] %s %s: %d samples, seriesBudget %d%s%n", entry.family(), format, samples,
+            System.out.printf("[contract %s] %s %s: %d samples, seriesBudget %d%s%n", contract.version(), entry.family(), format, samples,
                     entry.seriesBudget(), entry.empiricalCount() == null ? "" : ", empiricalCount " + entry.empiricalCount());
             assertThat(samples).as(entry.family() + " exports samples (non-vacuous budget check) " + format)
                     .isPositive();

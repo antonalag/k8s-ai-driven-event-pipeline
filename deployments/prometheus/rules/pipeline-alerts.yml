@@ -1,8 +1,9 @@
-# Prometheus alert rules — pipeline-observability 20.4 (design.md §8, Requirement 11)
-# Metrics and labels: docs/contracts/pipeline-metrics.v1.yaml (1.1.0). Evaluated by Prometheus only: no Alertmanager,
-# no notification delivery (Phase 21). Counters use increase()/rate(), never absolute values.
+# Prometheus alert rules for the pipeline metrics contract.
+# Metrics and labels: docs/contracts/pipeline-metrics.v1.yaml. Evaluated by Prometheus only: no Alertmanager,
+# no notification delivery. Counters use increase()/rate(), never absolute values.
 # Known limits: no alert when the series disappear (target or ai-analyzer down); alerts built on increase() resolve
-# when the window passes, which is not a recovery signal; asynchronous Kafka producer failures are not covered (TD-1).
+# when the window passes, which is not a recovery signal; asynchronous Kafka send failures, reported after the call
+# returned, are neither propagated nor counted.
 groups:
   - name: pipeline-observability
     rules:
@@ -28,11 +29,11 @@ groups:
           severity: warning
         annotations:
           summary: "Synchronous messaging hand-off failures ({{ $labels.event_kind }}) in the last 15 minutes"
-          description: "The counter of synchronous hand-off failures for event_kind={{ $labels.event_kind }} increased during the last 15 minutes. It counts attempts: each redelivery of a record is counted again. Only synchronous failures of the messaging port call are covered; asynchronous failures of the Kafka producer are not detected (TD-1). The alert resolves when the 15 minute window no longer contains an increase, which does not imply recovery. No alert is raised while the series are absent."
+          description: "The counter of synchronous hand-off failures for event_kind={{ $labels.event_kind }} increased during the last 15 minutes. It counts attempts: each redelivery of a record is counted again. Only exceptions thrown synchronously by the messaging port call are covered. An asynchronous Kafka send failure, reported after the call has returned, is neither propagated to the caller nor counted here; the producer callback only writes an ERROR log line. The alert resolves when the 15 minute window no longer contains an increase, which does not imply recovery. No alert is raised while the series are absent."
       - alert: HealthyVerdictPersistenceFailures
         expr: "increase(pipeline_remediation_verdict_persistence_failures_total[15m]) > 0"
         labels:
           severity: critical
         annotations:
           summary: "HEALTHY verdict persistence failed ({{ $labels.failure_class }}) in the last 15 minutes"
-          description: "Persisting the HEALTHY verdict after a successful remediation (Route L) failed with failure_class={{ $labels.failure_class }} during the last 15 minutes. Other persistence paths, such as dismissals, are not covered. There is no automatic or manual recovery (KL-1): the alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
+          description: "Persisting the HEALTHY verdict after a successful remediation failed with failure_class={{ $labels.failure_class }} during the last 15 minutes. The remediation itself succeeded; the write is attempted once, without retry, and the HEALTHY document is not created when it fails. Nothing recreates it later, neither automatically nor through a defined manual procedure. Other persistence paths, such as dismissals, are not covered. The alert resolves when the 15 minute window no longer contains an increase, which does not guarantee that the HEALTHY document exists. No alert is raised while the series are absent."
