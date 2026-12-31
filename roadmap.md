@@ -2,7 +2,7 @@
 
 Este documento define las fases futuras del proyecto, priorizadas por **impacto técnico** y **valor demostrativo**. El objetivo no es "ir a producción" — es construir un portfolio project que demuestre profundidad de ingeniería y explore tecnologías interesantes.
 
-**Estado actual:** v0.1.0-beta.2 — 19 fases completadas (milestones 1–52) y 4 milestones posteriores sin fase asignada (53–56: gobernanza y release, reestructuración de paquetes, remediación de cumplimiento y validación E2E con Playwright). El pipeline E2E con Playwright está implementado y el job de CI `e2e-pipeline` se ejecutó satisfactoriamente en los runs `30624803886` (commit `780520b`) y `52344918150` (commit `c0025cb`); ver M56. Detalle y evidencias en `docs/system.spec.md`.
+**Estado actual:** última release v0.1.0-beta.2 — 20 fases completadas (milestones 1–52 y Phase 20, observabilidad, completada y aceptada con las tareas 20.0–20.4) y 5 milestones posteriores sin fase asignada (53–57: gobernanza y release, reestructuración de paquetes, remediación de cumplimiento, validación E2E con Playwright y fiabilidad de persistencia en OpenSearch). Las tareas 20.5 y 20.6 están diferidas. El pipeline E2E con Playwright está implementado y el job de CI `e2e-pipeline` se ejecutó satisfactoriamente en los runs `30624803886` (commit `780520b`) y `52344918150` (commit `c0025cb`); ver M56. Detalle y evidencias en `docs/system.spec.md`.
 
 ---
 
@@ -10,35 +10,24 @@ Este documento define las fases futuras del proyecto, priorizadas por **impacto 
 
 | Categoría | Fases | Criterio |
 |-----------|-------|----------|
-| 🟣 Fun & High-value | 20 (Métricas), 21 (Notificaciones), 22 (SSE), 23 (AI Eval) | Alto impacto visual en demos, demuestra habilidades inmediatamente |
+| 🟣 Fun & High-value | 21 (Notificaciones), 22 (SSE), 23 (AI Eval) | Alto impacto visual en demos, demuestra habilidades inmediatamente |
 | 🟡 Engineering Depth | 24 (Plugins), 25 (Multi-cluster) | Profundidad arquitectónica, demuestra pensamiento en sistemas distribuidos |
 | ⚪ Completeness | 26 (Auth), 27 (Helm) | Necesario para "completitud" pero no emocionante de implementar ni demostrar |
 
 ---
 
-## Phase 20 — Observabilidad & Métricas (Prometheus + Grafana)
+## Phase 20 — Observabilidad & Métricas (Prometheus + Grafana) — ✅ Completada
 
-**Por qué ahora:** Añade un stack de monitorización profesional. Impresionante en demos — muestra los internals del pipeline en dashboards en tiempo real. El pipeline se observa a sí mismo.
+**Completado y aceptado (20.0–20.4):** exposición de Prometheus en el puerto de gestión 8083 del ai-analyzer, métricas propias del pipeline y de los circuit breakers, overlay opcional de Compose con Prometheus y Grafana (dashboard provisionado) y cuatro reglas de alerta evaluadas por Prometheus, sin entrega de notificaciones. Contrato vigente: `docs/contracts/pipeline-metrics.v1.yaml` (versión 1.1.2). Detalle en `docs/system.spec.md`.
 
-**Objetivo:** Visibilidad total de Kafka lag, latencia del ai-analyzer, estado de circuit breakers, y conteo de mensajes en DLQ.
+**Diferido (no implementado, no descartado):**
 
-**Componentes:**
+| Tarea | Alcance | Destino |
+|-------|---------|---------|
+| 20.5 | Métricas DLQ | Futura Kafka reliability spec (aún no existe), junto con la deuda técnica asociada |
+| 20.6 | Kafka exporter, lag de broker y registros DLT retenidos | Misma spec |
 
-| Feature | Descripción |
-|---------|-------------|
-| Prometheus metrics endpoint | Exponer métricas de Spring Boot Actuator + custom metrics (events processed, analysis latency, CB state transitions) |
-| Grafana dashboard | Pre-configurado con paneles: event throughput, AI response time p50/p95, CB open/close rate, DLQ message count |
-| Alerting rules | Alerts básicas: DLQ growing, CB stuck open >5min, ai-analyzer response time >30s |
-
-**Archivos a crear:**
-- `services/ai-analyzer/src/.../infrastructure/config/MetricsConfig.java`
-- `deployments/grafana/` (dashboards JSON provisioning)
-- `deployments/prometheus/prometheus.yml`
-- Docker Compose services: prometheus, grafana
-
-**Dependencias:** Ninguna — puede implementarse de forma independiente.
-
-**Criterio de completitud:** Grafana muestra métricas reales del pipeline corriendo en Docker Compose.
+El conteo de mensajes en DLQ y la alerta de crecimiento de DLQ del alcance original dependen de 20.5 y 20.6.
 
 ---
 
